@@ -6,7 +6,7 @@ START ?= 2026-11-16
 DAYS ?= 7
 PY := .venv/bin/python
 
-.PHONY: help preflight setup start stop status generate-data ingest ingest-all test test-unit test-integration e2e failure-tests smoke logs reset clean-all
+.PHONY: help preflight setup start stop status generate-data ingest ingest-all test test-unit test-integration e2e failure-tests offline-check smoke logs reset clean-all
 
 help:
 	@echo "make preflight       check host, Docker, Rosetta, ports, Ollama and model (read-only)"
@@ -19,6 +19,7 @@ help:
 	@echo "make smoke           quick end-to-end health check"
 	@echo "make e2e             natural-language evaluation through Open WebUI [SUITE=main]"
 	@echo "make failure-tests   stop/start lab services to test failure handling (restores them)"
+	@echo "make offline-check   hop-by-hop connectivity check (run with Wi-Fi off)"
 	@echo "make logs            follow container logs"
 	@echo "make reset           DELETE all events in the cyberlab index (asks for confirmation)"
 
@@ -69,3 +70,6 @@ reset:
 
 failure-tests:
 	$(PY) scripts/failure-tests.py
+
+offline-check:
+	$(PY) scripts/offline-check.py

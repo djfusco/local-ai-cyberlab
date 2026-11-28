@@ -28,3 +28,20 @@ tail -f logs/mcp-audit.jsonl | jq .
 docker exec -u splunk cyberlab-splunk /opt/splunk/bin/splunk btool authorize list role_cyberlab_mcp --debug
 .venv/bin/python scripts/smoke-test.py --with-llm
 ```
+
+## Running fully offline (Wi-Fi off)
+
+The lab needs no internet once installed. Verified on 2026-11-28:
+
+* During a chat, the containers and Ollama open **no** connections outside the Mac. The only traffic is container-to-container plus Open WebUI → Ollama via Docker's host gateway `192.168.65.254`.
+* With external DNS blackholed inside the containers (simulating no network), external lookups fail after 8 s, but lab names resolve instantly and a full LLM → MCP → Splunk chat completes in about 3 s.
+* Splunk's internet features are disabled in `splunk/apps/cyberlab`: Splunkbase access (`allowInternetAccess = false`), the Splunk Web update checker (`updateCheckerBaseURL = 0`), and telemetry.
+* Open WebUI runs with `OFFLINE_MODE=True`.
+
+When going offline:
+
+1. Turn Wi-Fi off **between** questions, not while an answer is streaming. Docker Desktop reconfigures its virtual network when the Mac's network changes, which can break in-flight connections.
+2. Wait about 30 s, reload the browser tab, and start a **new** chat.
+3. Run `make offline-check`. It tests each hop with timeouts and saves a timed log to `logs/offline-check-*.log`. The first `FAIL` or `SLOW` line shows where the problem is.
+
+Images, `make setup` and `docker compose pull` do need the internet. Download them while online.
