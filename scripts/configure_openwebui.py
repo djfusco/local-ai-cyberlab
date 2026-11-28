@@ -108,6 +108,12 @@ def main() -> int:
     # preset is immediately usable by /api/chat/completions.
     if MODEL_ID not in {x["id"] for x in call("GET", "/api/models", token)["data"]}:
         raise SystemExit("[openwebui] ERROR: preset not visible after import")
+    # Make the preset the default (pre-selected) and pinned model for new chats
+    # via the documented admin config API.
+    cfg = call("GET", "/api/v1/configs/models", token)
+    cfg.update({"DEFAULT_MODELS": MODEL_ID, "DEFAULT_PINNED_MODELS": MODEL_ID})
+    call("POST", "/api/v1/configs/models", token, cfg)
+    print(f"[openwebui] default + pinned model for new chats: {MODEL_ID}")
     m = call("GET", f"/api/v1/models/model?id={MODEL_ID}", token)
     print(f"[openwebui] model '{m['name']}' ({MODEL_ID}) -> base {m['base_model_id']}, tools {m['meta'].get('toolIds')}, "
           f"function_calling={m['params'].get('function_calling')}, num_ctx={m['params'].get('num_ctx')}")

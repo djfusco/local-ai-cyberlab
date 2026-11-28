@@ -89,7 +89,7 @@ services:
       WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?}
       WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?}
       ENABLE_SIGNUP: "False"
-      DEFAULT_MODELS: ${DEFAULT_MODEL:-qwen3-coder-next:q4_K_M}
+      DEFAULT_MODELS: cyberlab-soc-analyst
       # Keep everything local: no update checks, no automatic model downloads,
       # no anonymous telemetry.
       OFFLINE_MODE: "True"
