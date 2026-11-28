@@ -152,7 +152,7 @@ class SplunkTools:
         return {"ok": True, "index": idx, "earliest_time": earliest_time, "latest_time": latest_time, "sourcetypes": rows,
                 "total_events": sum(r["event_count"] for r in rows), "timezone": "UTC"}
 
-    async def search_splunk(self, query: str, earliest_time: str = "-24h", latest_time: str = "now", max_results: int | None = None) -> dict[str, Any]:
+    async def search_splunk(self, query: str, earliest_time: str = "-365d", latest_time: str = "now", max_results: int | None = None) -> dict[str, Any]:
         call_id = uuid.uuid4().hex[:12]
         max_results = self.s.default_results if max_results is None else max_results
         self.audit.write(event="tool_call", call_id=call_id, tool="search_splunk", query=query[:4000], earliest_time=earliest_time, latest_time=latest_time, max_results=max_results)
@@ -292,7 +292,7 @@ def build_mcp(tools: SplunkTools) -> MCPServer:
         return await tools.list_sourcetypes(earliest_time, latest_time, index or None)
 
     @mcp.tool(annotations=ro)
-    async def search_splunk(query: str, earliest_time: str = "-24h", latest_time: str = "now", max_results: int = 100) -> dict[str, Any]:
+    async def search_splunk(query: str, earliest_time: str = "-365d", latest_time: str = "now", max_results: int = 100) -> dict[str, Any]:
         """Run a read-only SPL search and return structured results.
 
         query: SPL, e.g. 'index=cyberlab sourcetype=linux_secure action=failure | stats count by src | sort - count | head 5'.

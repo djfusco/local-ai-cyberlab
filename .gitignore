@@ -8,3 +8,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+splunk/apps/cyberlab/local/
+splunk/apps/cyberlab/metadata/local.meta

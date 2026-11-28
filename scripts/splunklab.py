@@ -70,6 +70,8 @@ class Splunk:
             raise HTTPError(e.code, e.read().decode(errors="replace")) from None
 
     def search(self, spl: str, earliest: str = "0", latest: str = "now", count: int = 1000, timeout_s: float = 120) -> list[dict]:
+        if not spl.lstrip().startswith(("|", "search ")):
+            spl = "search " + spl
         job = self.request("POST", "/services/search/v2/jobs", data={"search": spl, "earliest_time": earliest, "latest_time": latest, "exec_mode": "normal"})
         sid = job["sid"]
         deadline = time.time() + timeout_s

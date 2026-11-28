@@ -174,7 +174,7 @@ class Ctx:
 
     def rand_time(self, business: bool = False) -> datetime:
         while True:
-            t = self.start + timedelta(seconds=self.rng.uniform(0, (self.end - self.start).total_seconds()))
+            t = self.start + timedelta(seconds=int(self.rng.uniform(0, (self.end - self.start).total_seconds())))
             if not business:
                 return t
             weekday = t.weekday() < 5

@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Configure Open WebUI through its documented REST API (idempotent).
+
+* Signs in as the admin created from WEBUI_ADMIN_EMAIL / WEBUI_ADMIN_PASSWORD.
+* Verifies the Splunk MCP tool server (from TOOL_SERVER_CONNECTIONS) exists.
+* Upserts a workspace model "Cyberlab SOC Analyst" (POST /api/v1/models/import):
+    base model     DEFAULT_MODEL (your existing Ollama model)
+    system prompt  prompts/soc-analyst.md
+    tools          server:mcp:splunk (attached by default)
+    function calling native; Open WebUI built-in tools disabled so the model
+    only sees the five Splunk tools.
+No Open WebUI database is modified directly.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from splunklab import ROOT, load_env  # noqa: E402
+
+BASE = "http://localhost:3000"
+MODEL_ID = "cyberlab-soc-analyst"
+TOOL_ID = "server:mcp:splunk"
+
+
+def call(method: str, path: str, token: str | None = None, body: dict | None = None, timeout: float = 60):
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = r.read().decode()
+        return json.loads(raw) if raw.strip() else None
+
+
+def signin(env: dict) -> str:
+    deadline = time.time() + 300
+    while True:
+        try:
+            return call("POST", "/api/v1/auths/signin", body={"email": env["WEBUI_ADMIN_EMAIL"], "password": env["WEBUI_ADMIN_PASSWORD"]})["token"]
+        except (urllib.error.URLError, ConnectionError) as e:
+            if time.time() > deadline:
+                raise SystemExit(f"Open WebUI not reachable / sign-in failed: {e}")
+            time.sleep(5)
+
+
+def model_definition(env: dict) -> dict:
+    system = (ROOT / "prompts" / "soc-analyst.md").read_text()
+    base = env.get("DEFAULT_MODEL") or "qwen3-coder-next:q4_K_M"
+    return {
+        "id": MODEL_ID,
+        "base_model_id": base,
+        "name": "Cyberlab SOC Analyst",
+        "meta": {
+            "description": f"SOC analyst persona on {base} with read-only Splunk MCP tools (cyberlab index).",
+            "toolIds": [TOOL_ID],
+            "capabilities": {"builtin_tools": False, "vision": False, "file_upload": False, "web_search": False,
+                             "image_generation": False, "code_interpreter": False, "citations": True},
+            "suggestion_prompts": [
+                {"content": "What indexes and data sources are available in Splunk?"},
+                {"content": "Investigate the available logs and determine whether there is evidence of a cybersecurity incident."},
+                {"content": "Were any repeated authentication failures followed by a successful login?"},
+            ],
+        },
+        "params": {
+            "system": system,
+            "function_calling": "native",
+            "temperature": 0.2,
+            "num_ctx": int(env.get("MODEL_NUM_CTX", "65536")),
+        },
+        "access_grants": [],
+        "is_active": True,
+    }
+
+
+def main() -> int:
+    env = load_env()
+    token = signin(env)
+    print("[openwebui] signed in as admin")
+    ts = call("GET", "/api/v1/configs/tool_servers", token)
+    mcp = [c for c in ts.get("TOOL_SERVER_CONNECTIONS", []) if c.get("type") == "mcp" and (c.get("info") or {}).get("id") == "splunk"]
+    if not mcp:
+        raise SystemExit("[openwebui] ERROR: Splunk MCP tool server not configured (TOOL_SERVER_CONNECTIONS). See docs/troubleshooting.md")
+    print(f"[openwebui] MCP tool server present: {mcp[0]['url']} (auth={mcp[0].get('auth_type')}, enabled={mcp[0]['config'].get('enable')})")
+    models = {m["id"] for m in call("GET", "/api/models", token)["data"]}
+    base = env.get("DEFAULT_MODEL") or "qwen3-coder-next:q4_K_M"
+    if base not in models:
+        raise SystemExit(f"[openwebui] ERROR: base model {base} not visible from Open WebUI - is Ollama running?")
+    call("POST", "/api/v1/models/import", token, {"models": [model_definition(env)]})
+    # Listing models refreshes Open WebUI's in-memory model cache so the new
+    # preset is immediately usable by /api/chat/completions.
+    if MODEL_ID not in {x["id"] for x in call("GET", "/api/models", token)["data"]}:
+        raise SystemExit("[openwebui] ERROR: preset not visible after import")
+    m = call("GET", f"/api/v1/models/model?id={MODEL_ID}", token)
+    print(f"[openwebui] model '{m['name']}' ({MODEL_ID}) -> base {m['base_model_id']}, tools {m['meta'].get('toolIds')}, "
+          f"function_calling={m['params'].get('function_calling')}, num_ctx={m['params'].get('num_ctx')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
