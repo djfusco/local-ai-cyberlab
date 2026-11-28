@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Local AI Cyberlab – User Guide</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d2530; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; color: #0f2a4a; }
+  h2 { font-size: 15pt; color: #0f2a4a; border-bottom: 2px solid #2b6cb0; padding-bottom: 3pt; margin: 18pt 0 8pt; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; color: #234; page-break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  .sub { color: #4a5a6c; font-size: 12pt; margin-bottom: 14pt; }
+  .page { page-break-after: always; }
+  .box { border: 1px solid #c9d6e6; background: #f4f8fc; border-radius: 6px; padding: 8pt 11pt; margin: 8pt 0; page-break-inside: avoid; }
+  .tip { border-left: 4px solid #2f855a; background: #f0faf4; padding: 6pt 10pt; margin: 8pt 0; page-break-inside: avoid; }
+  .warn { border-left: 4px solid #c05621; background: #fff7ed; padding: 6pt 10pt; margin: 8pt 0; page-break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c9d6e6; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #e6eef8; }
+  code, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; }
+  code { background: #eef2f7; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.4pt; background: #1e2633; color: #e6edf3; padding: 8pt 10pt; border-radius: 6px; white-space: pre-wrap; margin: 6pt 0 10pt; page-break-inside: avoid; }
+  ol, ul { margin: 4pt 0 8pt 16pt; padding-left: 6pt; }
+  li { margin: 2pt 0; }
+  .step { display: inline-block; background: #2b6cb0; color: #fff; border-radius: 50%; width: 16pt; height: 16pt; text-align: center; font-weight: 700; font-size: 9pt; line-height: 16pt; margin-right: 4pt; }
+  .toc li { margin: 1pt 0; }
+  svg text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .small { font-size: 9pt; color: #4a5a6c; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="page">
+<h1>Local AI Cyberlab</h1>
+<div class="sub">User Guide – ask questions in plain English, let a local AI investigate Splunk, and check its work.</div>
+
+<div class="box">
+<b>What this is.</b> A cybersecurity lab that runs entirely on this Mac. You chat with an AI model (running in <b>Ollama</b>) through a web page (<b>Open WebUI</b>). When the AI needs evidence, it uses a small program called the <b>MCP server</b> to run searches in <b>Splunk</b>, the security log database. It then answers from what Splunk returned. No internet or cloud AI is needed.
+</div>
+
+<svg viewBox="0 0 720 300" width="100%" role="img" aria-label="Overview diagram">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker></defs>
+  <!-- you -->
+  <rect x="10" y="110" width="110" height="70" rx="10" fill="#fff" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="65" y="140" text-anchor="middle" font-size="15" font-weight="700">You</text>
+  <text x="65" y="160" text-anchor="middle" font-size="11">web browser</text>
+  <!-- open webui -->
+  <rect x="160" y="100" width="150" height="90" rx="10" fill="#ebf4ff" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="235" y="132" text-anchor="middle" font-size="15" font-weight="700">Open WebUI</text>
+  <text x="235" y="152" text-anchor="middle" font-size="11">the chat page</text>
+  <text x="235" y="170" text-anchor="middle" font-size="10" fill="#4a5a6c">localhost:3000</text>
+  <!-- ollama -->
+  <rect x="360" y="10" width="160" height="80" rx="10" fill="#f0faf4" stroke="#2f855a" stroke-width="2"/>
+  <text x="440" y="40" text-anchor="middle" font-size="15" font-weight="700">Ollama</text>
+  <text x="440" y="58" text-anchor="middle" font-size="11">the AI "brain"</text>
+  <text x="440" y="76" text-anchor="middle" font-size="10" fill="#4a5a6c">localhost:11434</text>
+  <!-- mcp -->
+  <rect x="360" y="200" width="160" height="80" rx="10" fill="#fff7ed" stroke="#c05621" stroke-width="2"/>
+  <text x="440" y="230" text-anchor="middle" font-size="15" font-weight="700">MCP server</text>
+  <text x="440" y="248" text-anchor="middle" font-size="11">the AI's search tools</text>
+  <text x="440" y="266" text-anchor="middle" font-size="10" fill="#4a5a6c">localhost:8001</text>
+  <!-- splunk -->
+  <rect x="570" y="200" width="140" height="80" rx="10" fill="#f5f0ff" stroke="#6b46c1" stroke-width="2"/>
+  <text x="640" y="230" text-anchor="middle" font-size="15" font-weight="700">Splunk</text>
+  <text x="640" y="248" text-anchor="middle" font-size="11">the security logs</text>
+  <text x="640" y="266" text-anchor="middle" font-size="10" fill="#4a5a6c">localhost:8000</text>
+  <!-- arrows -->
+  <line x1="120" y1="145" x2="158" y2="145" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="310" y1="120" x2="358" y2="70" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="248" y="70" font-size="10.5" fill="#1d2530">① question + tool list</text>
+  <line x1="310" y1="170" x2="358" y2="225" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="250" y="222" font-size="10.5" fill="#1d2530">② run the tool</text>
+  <line x1="520" y1="240" x2="568" y2="240" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="526" y="230" font-size="10.5">③ SPL</text>
+  <text x="545" y="120" font-size="11" fill="#4a5a6c">④ results return the same</text>
+  <text x="545" y="136" font-size="11" fill="#4a5a6c">way; the AI writes its answer</text>
+</svg>
+<p class="small">Everything in the diagram runs on this Mac. Open WebUI, the MCP server and Splunk run in Docker; Ollama runs as a normal Mac app.</p>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>Start, stop and log in</li>
+  <li>Ask the AI questions (Open WebUI)</li>
+  <li>Check the answers yourself (Splunk)</li>
+  <li>Watch the AI think live (Ollama)</li>
+  <li>The MCP server: what it does, where it runs, where the code is</li>
+  <li>Front-to-back technical flow</li>
+  <li>Switching practice scenarios, and when things go wrong</li>
+</ol>
+</div>
+
+<!-- ======================= 1. START ======================= -->
+<div class="page">
+<h2>1. Start, stop and log in</h2>
+<p>Open the <b>Terminal</b> app and go to the lab folder:</p>
+<pre>cd ~/splunkAI/local-ai-cyberlab</pre>
+
+<table>
+<tr><th style="width:28%">You want to…</th><th style="width:30%">Type</th><th>What happens</th></tr>
+<tr><td>Start the lab</td><td><code>make start</code></td><td>Starts Splunk, the MCP server and Open WebUI (1–2 minutes). Your data is kept between restarts.</td></tr>
+<tr><td>Check everything is OK</td><td><code>make status</code></td><td>Shows each piece and whether it's healthy.</td></tr>
+<tr><td>Full health check</td><td><code>make smoke</code></td><td>Tests every connection. You want "6/6 checks passed".</td></tr>
+<tr><td>Stop the lab</td><td><code>make stop</code></td><td>Stops the lab only. Ollama and your other apps are not touched.</td></tr>
+</table>
+<div class="tip"><b>Ollama must be running.</b> It's the llama icon in the Mac menu bar. The lab never starts or stops it for you.</div>
+
+<h3>Where to go and how to log in</h3>
+<table>
+<tr><th>What</th><th>Open in your browser</th><th>Login</th></tr>
+<tr><td><b>Chat with the AI</b> (Open WebUI)</td><td><code>http://localhost:3000</code></td><td>Email <code>admin@cyberlab.local</code><br>Password: run <code>grep WEBUI_ADMIN_PASSWORD .env</code></td></tr>
+<tr><td><b>Splunk</b> (check the evidence)</td><td><code>http://localhost:8000</code></td><td>User <code>admin</code><br>Password: run <code>grep SPLUNK_ADMIN_PASSWORD .env</code></td></tr>
+<tr><td>MCP server (for techies)</td><td><code>http://localhost:8001/healthz</code></td><td>Health page only. The tools themselves need a secret token</td></tr>
+<tr><td>Ollama (for techies)</td><td><code>http://localhost:11434</code></td><td>No web page; it shows "Ollama is running"</td></tr>
+</table>
+<div class="warn">Passwords are kept only in the hidden <code>.env</code> file in the lab folder, which is why this guide doesn't print them. Everything listens on <code>localhost</code> only, so other computers on your network can't reach it.</div>
+</div>
+
+<!-- ======================= 2. OPEN WEBUI ======================= -->
+<div class="page">
+<h2>2. Ask the AI questions (Open WebUI)</h2>
+<p><span class="step">1</span>Go to <code>http://localhost:3000</code> and sign in.</p>
+<p><span class="step">2</span>Click <b>New Chat</b> (top left).</p>
+<p><span class="step">3</span>Check the model name at the top of the chat says <b>Cyberlab SOC Analyst</b>. If not, click the name and pick it. <i>Only this model has the Splunk tools.</i> The other models are plain chat.</p>
+<p><span class="step">4</span>Type a question and press Enter. Good first questions:</p>
+<ul>
+  <li><i>What indexes and data sources are available in Splunk?</i></li>
+  <li><i>Show me the five source IP addresses with the most failed authentication attempts.</i></li>
+  <li><i>Were any repeated authentication failures followed by a successful login?</i></li>
+  <li><i>Are there any unusual outbound network connections?</i></li>
+  <li><i>Investigate the logs and tell me whether there is evidence of a cybersecurity incident.</i></li>
+  <li><i>Build a timeline of the most suspicious activity.</i></li>
+  <li><i>Produce an executive-level incident report with a BLUF.</i></li>
+</ul>
+<p><span class="step">5</span><b>See what the AI actually did.</b> Above the answer you'll see small boxes such as <code>splunk_list_indexes</code> or <code>splunk_search_splunk</code>. Click one to open it. You'll see:</p>
+<ul>
+  <li><b>Arguments</b>: the exact Splunk search (SPL) the AI wrote.</li>
+  <li><b>Output</b>: the raw results Splunk sent back. The answer should only use facts found here.</li>
+</ul>
+<p>The search results include an <code>executed_query</code> line. Copy it into Splunk to double-check the answer (next page).</p>
+
+<div class="tip"><b>Tips</b>
+<ul>
+<li>Ask follow-up questions in the same chat. The AI remembers what it already found.</li>
+<li>A simple question takes 10–60 seconds; a full investigation takes a few minutes. Long chats get slower, so start a new chat for a new topic.</li>
+<li>If an answer seems vague, ask: <i>"Show me the SPL queries and evidence supporting that."</i></li>
+<li>No tool boxes above the answer means the AI didn't search. Check that the model is Cyberlab SOC Analyst.</li>
+</ul></div>
+<div class="warn"><b>Always verify.</b> The AI is good but not perfect. In testing it occasionally miscounted, mislabelled hosts, or dismissed a real anomaly. Treat it as a fast assistant whose findings you confirm in Splunk.</div>
+</div>
+
+<!-- ======================= 3. SPLUNK ======================= -->
+<div class="page">
+<h2>3. Check the answers yourself (Splunk)</h2>
+<p><span class="step">1</span>Go to <code>http://localhost:8000</code> and log in as <code>admin</code>.</p>
+<p><span class="step">2</span>Click <b>Search &amp; Reporting</b> (left side, under <i>Apps</i>).</p>
+<p><span class="step">3</span><b>Set the time range to "All time".</b> Use the time picker to the right of the search bar. The practice data is dated <b>16–22 November 2026</b>, so the default "Last 24 hours" shows nothing.</p>
+<p><span class="step">4</span>Paste a search and press Enter. Start with the AI's own <code>executed_query</code>, or try these:</p>
+
+<pre># Everything in the lab, by data source
+index=cyberlab | stats count by sourcetype
+
+# Who failed to log in the most?
+index=cyberlab sourcetype=linux_secure action=failure
+| stats count by src | sort - count | head 5
+
+# Failures followed by a success, per source IP
+index=cyberlab sourcetype=linux_secure (action=failure OR action=success)
+| stats count(eval(action="failure")) as failures count(eval(action="success")) as successes
+        values(user) as users by src
+| where failures>=5 AND successes>=1
+
+# Rare outbound destinations (rarest first)
+index=cyberlab sourcetype=cyberlab:firewall direction=outbound
+| stats count sum(bytes_out) as bytes_out values(src_ip) as from by dest_ip dest_port | sort count</pre>
+
+<h3>See every search the AI ran</h3>
+<p>The AI uses its own restricted Splunk account, <code>cyberlab_mcp</code>. Splunk's audit log records each of its searches:</p>
+<pre>index=_audit user=cyberlab_mcp action=search info=granted search=*
+| table _time search | sort - _time</pre>
+<p class="small">Set the time range to "Last 24 hours" for this one. The audit log uses today's real time, not the practice-data dates.</p>
+
+<h3>The three kinds of data</h3>
+<table>
+<tr><th>Source type</th><th>What it is</th><th>Key fields</th></tr>
+<tr><td><code>linux_secure</code></td><td>Server logins, sudo commands, new accounts</td><td><code>user, src, host, action</code> (failure / success / sudo …), <code>command</code></td></tr>
+<tr><td><code>cyberlab:firewall</code></td><td>Network connections in and out</td><td><code>src_ip, dest_ip, dest_port, bytes_out, action, direction</code></td></tr>
+<tr><td><code>access_combined</code></td><td>Web server requests</td><td><code>clientip, method, uri, status, useragent</code></td></tr>
+</table>
+<div class="tip">The AI's account can only read the <code>cyberlab</code> index and can't delete or change anything. Your <code>admin</code> login can do more, so be careful with commands like <code>| delete</code> when logged in as admin.</div>
+</div>
+
+<!-- ======================= 4. OLLAMA ======================= -->
+<div class="page">
+<h2>4. Watch the AI think live (Ollama)</h2>
+<p>Ollama has no dashboard, but you can watch it work from Terminal. Open a <b>second Terminal window</b> next to your browser and use any of these while you ask questions:</p>
+
+<h3>A. Is the model loaded right now?</h3>
+<pre>ollama ps</pre>
+<p>This shows the model in memory (e.g. <code>qwen3-coder-next:q4_K_M</code>) and how long it stays loaded. If nothing is listed, the first question takes about 15 extra seconds while the model loads.</p>
+
+<h3>B. See each request arrive at Ollama, live</h3>
+<pre>tail -f ~/.ollama/logs/server.log | grep --line-buffered -E '/api/chat|prompt|slot'</pre>
+<p>Each time the AI "thinks" (once per tool round, plus once for the final answer), a line like this appears:</p>
+<pre>[GIN] 2026/11/28 - 14:42:41 | 200 | 207.55ms | 127.0.0.1 | POST "/api/chat"</pre>
+<p>One question that uses 5 tools shows about 6 of these lines. Press <code>Ctrl+C</code> to stop watching.</p>
+
+<h3>C. See the searches the AI is asking for, live (the most useful view)</h3>
+<pre>cd ~/splunkAI/local-ai-cyberlab
+tail -f logs/mcp-audit.jsonl | jq -r '[.ts[11:19], .event, .tool, (.executed_query // .error_code // "")] | join("  ")'</pre>
+<p>This shows each tool call the AI makes, the exact SPL sent to Splunk, and any query the server <b>blocked</b>, as it happens.</p>
+
+<h3>D. See how hard the Mac is working</h3>
+<p>Open <b>Activity Monitor</b> → <i>Window → GPU History</i>. The GPU graph jumps while the model is generating text.</p>
+
+<div class="box"><b>What you're seeing:</b> the AI doesn't search Splunk directly. It replies to Open WebUI with "please run this tool with these arguments". Open WebUI runs the tool through the MCP server and sends the result back to Ollama. That's why you see several Ollama requests per question: one per thinking step.</div>
+</div>
+
+<!-- ======================= 5. MCP ======================= -->
+<div class="page">
+<h2>5. The MCP server: what it does, where it runs, where the code is</h2>
+<p><b>MCP</b> (Model Context Protocol) is a standard way to give an AI a set of tools. Our MCP server offers the AI exactly five <b>read-only</b> Splunk tools, and checks every request before it reaches Splunk.</p>
+
+<h3>One question, step by step</h3>
+<svg viewBox="0 0 720 360" width="100%" role="img" aria-label="Sequence of one question">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <g font-size="12" font-weight="700" text-anchor="middle">
+    <rect x="5" y="5" width="120" height="30" rx="6" fill="#ebf4ff" stroke="#2b6cb0"/><text x="65" y="25">Open WebUI</text>
+    <rect x="200" y="5" width="120" height="30" rx="6" fill="#f0faf4" stroke="#2f855a"/><text x="260" y="25">Ollama (AI)</text>
+    <rect x="395" y="5" width="130" height="30" rx="6" fill="#fff7ed" stroke="#c05621"/><text x="460" y="25">MCP server</text>
+    <rect x="595" y="5" width="120" height="30" rx="6" fill="#f5f0ff" stroke="#6b46c1"/><text x="655" y="25">Splunk</text>
+  </g>
+  <g stroke="#9aa8b8" stroke-dasharray="4 4"><line x1="65" y1="35" x2="65" y2="355"/><line x1="260" y1="35" x2="260" y2="355"/><line x1="460" y1="35" x2="460" y2="355"/><line x1="655" y1="35" x2="655" y2="355"/></g>
+  <g font-size="10.5" fill="#1d2530">
+    <line x1="65" y1="60" x2="456" y2="60" stroke="#333" marker-end="url(#b)"/><text x="75" y="55">0. at start: "which tools do you have?" (tools/list)</text>
+    <line x1="456" y1="80" x2="69" y2="80" stroke="#333" marker-end="url(#b)"/><text x="190" y="94">5 tool descriptions</text>
+    <line x1="65" y1="120" x2="256" y2="120" stroke="#333" marker-end="url(#b)"/><text x="75" y="114">1. your question + tools</text>
+    <line x1="256" y1="145" x2="69" y2="145" stroke="#333" marker-end="url(#b)"/><text x="75" y="160">2. "call search_splunk(SPL…)"</text>
+    <line x1="65" y1="185" x2="456" y2="185" stroke="#333" marker-end="url(#b)"/><text x="75" y="179">3. run tool (secret token)</text>
+    <rect x="470" y="168" width="115" height="44" rx="4" fill="#fff" stroke="#c05621"/>
+    <text x="476" y="183" font-size="9.5">4. safety checks:</text><text x="476" y="196" font-size="9.5">read-only? right index?</text><text x="476" y="208" font-size="9.5">size/time limits? log it</text>
+    <line x1="460" y1="228" x2="651" y2="228" stroke="#333" marker-end="url(#b)"/><text x="470" y="222">5. Splunk search job</text>
+    <line x1="651" y1="250" x2="464" y2="250" stroke="#333" marker-end="url(#b)"/><text x="530" y="264">results</text>
+    <line x1="456" y1="278" x2="69" y2="278" stroke="#333" marker-end="url(#b)"/><text x="160" y="273">6. results (marked "untrusted data")</text>
+    <line x1="65" y1="305" x2="256" y2="305" stroke="#333" marker-end="url(#b)"/><text x="75" y="299">7. results → AI (repeat 2–7)</text>
+    <line x1="256" y1="335" x2="69" y2="335" stroke="#333" marker-end="url(#b)"/><text x="75" y="350">8. final written answer → you</text>
+  </g>
+</svg>
+
+<h3>The five tools</h3>
+<table>
+<tr><th>Tool</th><th>What the AI uses it for</th></tr>
+<tr><td><code>list_indexes</code></td><td>Which Splunk data it is allowed to see</td></tr>
+<tr><td><code>list_sourcetypes</code></td><td>What kinds of logs exist, how many, and from which dates</td></tr>
+<tr><td><code>get_sample_events</code></td><td>Look at a few raw log lines to learn their format</td></tr>
+<tr><td><code>get_field_summary</code></td><td>List the fields and their common values</td></tr>
+<tr><td><code>search_splunk</code></td><td>Run its own SPL search and get the results</td></tr>
+</table>
+
+<h3>Safety rules the MCP server enforces</h3>
+<ul>
+<li>Only read-only search commands. <code>delete</code>, <code>collect</code>, <code>outputlookup</code>, <code>rest</code>, <code>map</code> and anything unknown are refused.</li>
+<li>Only the <code>cyberlab</code> index. Max 500 results, max 400-day time window, 60-second time limit per search.</li>
+<li>Repeated identical searches are refused, and there's a tool-call budget per answer, so the AI can't loop forever.</li>
+<li>Every call is written to <code>logs/mcp-audit.jsonl</code>. Log text is labelled "untrusted", so instructions hidden in logs aren't obeyed.</li>
+</ul>
+</div>
+
+<div class="page">
+<h3>Where the MCP server runs</h3>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Docker container</td><td><code>cyberlab-mcp</code> (see it: <code>docker ps</code>)</td></tr>
+<tr><td>Address (for Open WebUI)</td><td><code>http://mcp-server:8001/mcp</code>, MCP "Streamable HTTP", secret bearer token</td></tr>
+<tr><td>Address (from the Mac)</td><td><code>http://localhost:8001/mcp</code>, health page <code>http://localhost:8001/healthz</code></td></tr>
+<tr><td>Live server log</td><td><code>docker logs -f cyberlab-mcp</code></td></tr>
+<tr><td>Live audit log</td><td><code>tail -f logs/mcp-audit.jsonl</code></td></tr>
+<tr><td>In Open WebUI</td><td>Admin Panel → Settings → Integrations → <i>External Tool Servers</i> → "Splunk (cyberlab)"</td></tr>
+</table>
+
+<h3>Where the code is (all in <code>~/splunkAI/local-ai-cyberlab</code>)</h3>
+<table>
+<tr><th>File</th><th>What it contains</th></tr>
+<tr><td><code>mcp-server/server.py</code></td><td>The five tools, the token check, the audit log, the per-answer budget. <b>Start here.</b></td></tr>
+<tr><td><code>mcp-server/security.py</code></td><td>The SPL safety checker (allowed-commands list, index and time rules)</td></tr>
+<tr><td><code>mcp-server/splunk_client.py</code></td><td>How it talks to Splunk's REST API (create search job → wait → fetch results → delete job)</td></tr>
+<tr><td><code>mcp-server/config.py</code></td><td>Limits and settings (read from <code>.env</code> and <code>docker-compose.yml</code>)</td></tr>
+<tr><td><code>mcp-server/Dockerfile</code></td><td>How the container is built</td></tr>
+<tr><td><code>prompts/soc-analyst.md</code></td><td>The instructions given to the AI (its "job description")</td></tr>
+</table>
+<p>To read the code: <code>open -a TextEdit mcp-server/server.py</code>, or open the folder in any code editor. After changing it, rebuild with <code>docker compose up -d --build mcp-server</code>.</p>
+
+<h3>What a tool looks like in the code</h3>
+<pre>@mcp.tool(annotations=ro)            # registers the tool, marked read-only
+async def search_splunk(query: str, earliest_time: str = "-365d",
+                        latest_time: str = "now", max_results: int = 100) -> dict:
+    """Run a read-only SPL search and return structured results.
+    ... (this description is what the AI reads to learn how to use the tool) ..."""
+    return await guarded("search_splunk",
+        lambda: tools.search_splunk(query, earliest_time, latest_time, max_results))</pre>
+<p class="small">The <code>guarded</code> wrapper applies the per-answer budget. <code>tools.search_splunk</code> validates the SPL with <code>security.validate_spl()</code>, writes an audit record, runs the search as <code>cyberlab_mcp</code>, and returns the results.</p>
+</div>
+
+<!-- ======================= 6. FLOW ======================= -->
+<div class="page">
+<h2>6. Front-to-back technical flow</h2>
+<svg viewBox="0 0 720 330" width="100%" role="img" aria-label="Technical architecture">
+  <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker></defs>
+  <rect x="5" y="5" width="710" height="320" rx="10" fill="#fafbfc" stroke="#9aa8b8"/>
+  <text x="15" y="24" font-size="12" font-weight="700" fill="#4a5a6c">This Mac (nothing leaves it)</text>
+  <rect x="180" y="38" width="525" height="278" rx="8" fill="#eef4fb" stroke="#7aa0c8" stroke-dasharray="5 3"/>
+  <text x="190" y="308" font-size="11" font-weight="700" fill="#2b6cb0">Docker Desktop – private network "cyberlab"</text>
+  <!-- browser -->
+  <rect x="20" y="70" width="140" height="60" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="90" y="95" text-anchor="middle" font-size="12" font-weight="700">Browser</text><text x="90" y="113" text-anchor="middle" font-size="10">localhost:3000 / :8000</text>
+  <!-- ollama -->
+  <rect x="20" y="220" width="140" height="80" rx="8" fill="#f0faf4" stroke="#2f855a"/><text x="90" y="245" text-anchor="middle" font-size="12" font-weight="700">Ollama (Mac app)</text><text x="90" y="262" text-anchor="middle" font-size="10">qwen3-coder-next</text><text x="90" y="278" text-anchor="middle" font-size="10">127.0.0.1:11434</text>
+  <!-- owui -->
+  <rect x="200" y="70" width="150" height="80" rx="8" fill="#ebf4ff" stroke="#2b6cb0"/><text x="275" y="94" text-anchor="middle" font-size="12" font-weight="700">Open WebUI</text><text x="275" y="111" text-anchor="middle" font-size="10">cyberlab-open-webui</text><text x="275" y="127" text-anchor="middle" font-size="10">chat, MCP client, tool loop</text>
+  <!-- mcp -->
+  <rect x="380" y="200" width="150" height="90" rx="8" fill="#fff7ed" stroke="#c05621"/><text x="455" y="224" text-anchor="middle" font-size="12" font-weight="700">MCP server</text><text x="455" y="241" text-anchor="middle" font-size="10">cyberlab-mcp :8001</text><text x="455" y="257" text-anchor="middle" font-size="10">validate · limit · audit</text><text x="455" y="273" text-anchor="middle" font-size="10">mcp-server/*.py</text>
+  <!-- splunk -->
+  <rect x="560" y="70" width="135" height="100" rx="8" fill="#f5f0ff" stroke="#6b46c1"/><text x="627" y="94" text-anchor="middle" font-size="12" font-weight="700">Splunk</text><text x="627" y="111" text-anchor="middle" font-size="10">cyberlab-splunk</text><text x="627" y="127" text-anchor="middle" font-size="10">Web :8000 · REST :8089</text><text x="627" y="143" text-anchor="middle" font-size="10">HEC :8088 · index cyberlab</text>
+  <!-- data -->
+  <rect x="590" y="210" width="115" height="70" rx="8" fill="#fff" stroke="#6b46c1"/><text x="647" y="233" text-anchor="middle" font-size="11" font-weight="700">Practice data</text><text x="647" y="249" text-anchor="middle" font-size="9.5">datasets/generate.py</text><text x="647" y="264" text-anchor="middle" font-size="9.5">ingest.py → HEC</text>
+  <!-- arrows -->
+  <line x1="160" y1="100" x2="198" y2="100" stroke="#2b6cb0" stroke-width="2" marker-end="url(#c)"/>
+  <path d="M230,150 L230,185 L120,185 L120,218" fill="none" stroke="#2b6cb0" stroke-width="2" marker-end="url(#c)"/><text x="125" y="180" font-size="9.5">host.docker.internal:11434</text>
+  <path d="M320,150 L320,245 L378,245" fill="none" stroke="#2b6cb0" stroke-width="2" marker-end="url(#c)"/><text x="326" y="200" font-size="9.5">MCP + token</text>
+  <path d="M530,225 L572,225 L572,172" fill="none" stroke="#2b6cb0" stroke-width="2" marker-end="url(#c)"/><text x="490" y="180" font-size="9.5">REST/TLS as</text><text x="490" y="192" font-size="9.5">cyberlab_mcp</text>
+  <line x1="660" y1="210" x2="660" y2="172" stroke="#6b46c1" stroke-width="2" marker-end="url(#c)"/>
+  <path d="M90,70 C 90,42 600,42 627,68" fill="none" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c)"/><text x="300" y="31" font-size="9.5" fill="#6b46c1">you checking answers in Splunk Web (localhost:8000)</text>
+</svg>
+
+<table>
+<tr><th style="width:14%">Part</th><th style="width:22%">Runs as</th><th style="width:30%">Job</th><th>Config / code · logs</th></tr>
+<tr><td><b>Open WebUI</b></td><td>Docker <code>cyberlab-open-webui</code>, v0.13.3, port 3000</td><td>Chat page; sends your question + tool list to Ollama; runs the tool calls via MCP; stores chats</td><td><code>docker-compose.yml</code>, <code>scripts/configure_openwebui.py</code> · <code>docker logs -f cyberlab-open-webui</code></td></tr>
+<tr><td><b>Ollama</b></td><td>Mac app, port 11434</td><td>Runs the AI model; decides which tool to call and writes the answer</td><td>Your normal Ollama install · <code>~/.ollama/logs/server.log</code>, <code>ollama ps</code></td></tr>
+<tr><td><b>MCP server</b></td><td>Docker <code>cyberlab-mcp</code>, Python, port 8001</td><td>Offers 5 read-only tools; checks every request; runs Splunk searches</td><td><code>mcp-server/</code> · <code>logs/mcp-audit.jsonl</code>, <code>docker logs -f cyberlab-mcp</code></td></tr>
+<tr><td><b>Splunk</b></td><td>Docker <code>cyberlab-splunk</code>, 10.6.1, ports 8000/8089/8088</td><td>Stores the logs and runs searches</td><td><code>splunk/apps/cyberlab/</code> (index, fields, AI's role) · <code>index=_audit</code>, <code>index=_internal</code></td></tr>
+<tr><td><b>Practice data</b></td><td>Python scripts on the Mac</td><td>Creates realistic fake logs and loads them into Splunk</td><td><code>datasets/</code>, <code>scripts/ingest.py</code> · answer keys in <code>datasets/ground-truth/</code></td></tr>
+</table>
+
+<h3>How it all fits together (a typical session)</h3>
+<ol>
+<li><code>make start</code> → check <code>make status</code>.</li>
+<li>Browser: Open WebUI → <b>Cyberlab SOC Analyst</b> → ask a question.</li>
+<li>Terminal: watch <code>tail -f logs/mcp-audit.jsonl</code> to see the searches as they run.</li>
+<li>Read the answer; open the tool boxes to see the SPL and raw results.</li>
+<li>Splunk Web: paste the SPL, set "All time", and confirm the numbers.</li>
+<li>Optional: compare with the answer key in <code>datasets/ground-truth/&lt;scenario&gt;.json</code>, but only after you've finished investigating.</li>
+</ol>
+</div>
+
+<!-- ======================= 7. SCENARIOS + TROUBLESHOOTING ======================= -->
+<div>
+<h2>7. Switching practice scenarios, and when things go wrong</h2>
+<p>The lab includes five made-up situations. Only one is loaded at a time.</p>
+<table>
+<tr><th>Scenario</th><th>Is there an incident?</th><th>Load it with</th></tr>
+<tr><td><code>suspicious-account</code> (loaded now)</td><td>Yes: a hacked user account</td><td><code>make reset</code> then <code>make ingest SCENARIO=suspicious-account</code></td></tr>
+<tr><td><code>unusual-outbound</code></td><td>Yes: a server "phoning home"</td><td><code>make reset</code> then <code>make ingest SCENARIO=unusual-outbound</code></td></tr>
+<tr><td><code>suspicious-web</code></td><td>Yes: a website attack</td><td><code>make reset</code> then <code>make ingest SCENARIO=suspicious-web</code></td></tr>
+<tr><td><code>baseline</code></td><td>No: normal activity</td><td><code>make reset</code> then <code>make ingest SCENARIO=baseline</code></td></tr>
+<tr><td><code>benign-anomalies</code></td><td>No: odd but harmless</td><td><code>make reset</code> then <code>make ingest SCENARIO=benign-anomalies</code></td></tr>
+</table>
+<p class="small"><code>make reset</code> erases the lab data only, after you type <code>cyberlab</code> to confirm. Start a new chat after switching.</p>
+
+<h3>Quick fixes</h3>
+<table>
+<tr><th>Problem</th><th>Try this</th></tr>
+<tr><td>Web page won't load</td><td><code>make status</code>; if anything isn't "healthy", run <code>make start</code></td></tr>
+<tr><td>No "Cyberlab SOC Analyst" model</td><td>Click the model name at the top of the chat and search "cyberlab"; or run <code>make start</code> (re-creates it)</td></tr>
+<tr><td>AI answers without tool boxes</td><td>Wrong model selected. Switch to Cyberlab SOC Analyst</td></tr>
+<tr><td>No models at all</td><td>Ollama isn't running. Open the Ollama app</td></tr>
+<tr><td>Splunk search shows 0 results</td><td>Set the time range to <b>All time</b></td></tr>
+<tr><td>Answer ends with "Tool-call iteration limit reached"</td><td>Ask a narrower question, or start a new chat</td></tr>
+<tr><td>Working offline (Wi-Fi off)</td><td>Turn Wi-Fi off between questions, wait 30 s, reload the page, then run <code>make offline-check</code></td></tr>
+<tr><td>Anything else</td><td><code>make smoke</code>, then see <code>docs/troubleshooting.md</code></td></tr>
+</table>
+
+<div class="box"><b>More detail:</b> <code>README.md</code> (overview), <code>docs/architecture.md</code> (technical design and security), <code>docs/validation-results.md</code> (how well the AI did in testing), <code>docs/troubleshooting.md</code>.</div>
+</div>
+
+</body>
+</html>
