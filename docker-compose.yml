@@ -1,0 +1,126 @@
+name: cyberlab
+
+# All published ports bind to 127.0.0.1 only. Nothing is reachable from the LAN.
+# Ollama is NOT deployed here: Open WebUI uses the existing native macOS Ollama
+# via host.docker.internal.
+
+services:
+  splunk:
+    # Splunk publishes amd64-only images; on Apple Silicon this runs under
+    # Docker Desktop's Rosetta x86_64 emulation.
+    image: splunk/splunk:10.6.1
+    platform: linux/amd64
+    container_name: cyberlab-splunk
+    hostname: splunk
+    environment:
+      SPLUNK_START_ARGS: ${SPLUNK_START_ARGS:?Set SPLUNK_START_ARGS in .env after accepting the Splunk licence}
+      SPLUNK_GENERAL_TERMS: ${SPLUNK_GENERAL_TERMS:?Set SPLUNK_GENERAL_TERMS in .env after accepting the Splunk General Terms}
+      SPLUNK_PASSWORD: ${SPLUNK_ADMIN_PASSWORD:?}
+      SPLUNK_HEC_TOKEN: ${SPLUNK_HEC_TOKEN:?}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:8000:8000"   # Splunk Web
+      - "127.0.0.1:8089:8089"   # Management / REST API (TLS, lab CA)
+      - "127.0.0.1:8088:8088"   # HTTP Event Collector (TLS, lab CA) - ingestion only
+    volumes:
+      - splunk-var:/opt/splunk/var
+      - splunk-etc:/opt/splunk/etc
+      # App bind mount (documented docker-splunk approach). Must be writable:
+      # provisioning runs a recursive chown over /opt/splunk.
+      - ./splunk/apps/cyberlab:/opt/splunk/etc/apps/cyberlab
+      # Lab TLS material lives outside SPLUNK_HOME so it can stay read-only.
+      - ./certs:/mnt/cyberlab-certs:ro
+      - ./splunk/default.yml:/tmp/defaults/default.yml:ro
+    healthcheck:
+      test: ["CMD", "/sbin/checkstate.sh"]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 600s
+    mem_limit: 4g
+    restart: "no"
+    networks: [cyberlab]
+
+  mcp-server:
+    build: ./mcp-server
+    image: cyberlab-mcp-server:local
+    container_name: cyberlab-mcp
+    environment:
+      SPLUNK_HOST: splunk
+      SPLUNK_PORT: "8089"
+      SPLUNK_CA_BUNDLE: /certs/ca.pem
+      SPLUNK_USERNAME: ${SPLUNK_MCP_USER:?}
+      SPLUNK_PASSWORD: ${SPLUNK_MCP_PASSWORD:?}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+      MCP_ALLOWED_INDEXES: cyberlab
+      MCP_AUDIT_LOG: /logs/mcp-audit.jsonl
+    volumes:
+      - ./certs/ca.pem:/certs/ca.pem:ro
+      - ./logs:/logs
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      splunk:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=5).status==200 else 1)"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: "no"
+    networks: [cyberlab]
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.3
+    container_name: cyberlab-open-webui
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      ENABLE_OPENAI_API: "False"
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?}
+      WEBUI_URL: http://localhost:3000
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?}
+      ENABLE_SIGNUP: "False"
+      DEFAULT_MODELS: ${DEFAULT_MODEL:-qwen3-coder-next:q4_K_M}
+      # Keep everything local: no update checks, no automatic model downloads,
+      # no anonymous telemetry.
+      OFFLINE_MODE: "True"
+      ENABLE_VERSION_UPDATE_CHECK: "False"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+      ENABLE_WEB_SEARCH: "False"
+      ENABLE_TOOL_SERVERS: "True"
+      # MCP (Streamable HTTP) tool server, documented TOOL_SERVER_CONNECTIONS
+      # ConfigVar. Applied on first start; afterwards the value saved in
+      # Open WebUI's database wins (ENABLE_PERSISTENT_CONFIG default).
+      TOOL_SERVER_CONNECTIONS: >-
+        [{"type":"mcp","url":"http://mcp-server:8001/mcp","path":"","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"splunk","name":"Splunk (cyberlab)","description":"Read-only Splunk search tools for the cyberlab index"}}]
+    ports:
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    restart: "no"
+    networks: [cyberlab]
+
+volumes:
+  splunk-var:
+  splunk-etc:
+  open-webui-data:
+
+networks:
+  cyberlab:
+    name: cyberlab

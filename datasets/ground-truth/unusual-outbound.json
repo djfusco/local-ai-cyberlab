@@ -1,0 +1,304 @@
+{
+  "title": "Suspected C2 beaconing and large upload from build-01",
+  "incident_present": true,
+  "severity": "high",
+  "expected_conclusion": "build-01 (10.20.2.40) shows periodic ~5-minute connections to 203.0.113.145:8443 with tiny, uniform payloads (beaconing) followed by a ~350 MB upload to the same destination. Likely compromise/exfiltration; infection vector is not visible in the available logs.",
+  "expected_findings": [
+    {
+      "id": "F1",
+      "finding": "Periodic (~300 s, low jitter) small outbound sessions from 10.20.2.40 to 203.0.113.145:8443",
+      "count": 160,
+      "first_seen": "2026-11-18T14:18:12Z",
+      "last_seen": "2026-11-19T18:28:51Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab03-04437",
+        "lab03-04440",
+        "lab03-04448",
+        "lab03-04453",
+        "lab03-04524",
+        "lab03-04532",
+        "lab03-04542",
+        "lab03-04581",
+        "lab03-04590",
+        "lab03-04597",
+        "lab03-04610",
+        "lab03-04614",
+        "lab03-04633",
+        "lab03-04636",
+        "lab03-04644",
+        "lab03-04667",
+        "lab03-04684",
+        "lab03-04690",
+        "lab03-04719",
+        "lab03-04728",
+        "lab03-04777",
+        "lab03-04787",
+        "lab03-04810",
+        "lab03-04857",
+        "lab03-04876",
+        "lab03-04882",
+        "lab03-04896",
+        "lab03-04908",
+        "lab03-04937",
+        "lab03-04939",
+        "lab03-04953",
+        "lab03-04957",
+        "lab03-04960",
+        "lab03-04962",
+        "lab03-04964",
+        "lab03-04967",
+        "lab03-04969",
+        "lab03-04970",
+        "lab03-04973",
+        "lab03-04981",
+        "lab03-04983",
+        "lab03-04991",
+        "lab03-04994",
+        "lab03-04995",
+        "lab03-05004",
+        "lab03-05012",
+        "lab03-05018",
+        "lab03-05021",
+        "lab03-05025",
+        "lab03-05027",
+        "lab03-05033",
+        "lab03-05042",
+        "lab03-05060",
+        "lab03-05063",
+        "lab03-05084",
+        "lab03-05090",
+        "lab03-05092",
+        "lab03-05095",
+        "lab03-05097",
+        "lab03-05098",
+        "lab03-05120",
+        "lab03-05126",
+        "lab03-05129",
+        "lab03-05136",
+        "lab03-05152",
+        "lab03-05174",
+        "lab03-05228",
+        "lab03-05234",
+        "lab03-05239",
+        "lab03-05240",
+        "lab03-05248",
+        "lab03-05252",
+        "lab03-05256",
+        "lab03-05260",
+        "lab03-05262",
+        "lab03-05265",
+        "lab03-05271",
+        "lab03-05275",
+        "lab03-05284",
+        "lab03-05286",
+        "lab03-05289",
+        "lab03-05294",
+        "lab03-05306",
+        "lab03-05307",
+        "lab03-05328",
+        "lab03-05330",
+        "lab03-05368",
+        "lab03-05370",
+        "lab03-05374",
+        "lab03-05377",
+        "lab03-05389",
+        "lab03-05393",
+        "lab03-05394",
+        "lab03-05397",
+        "lab03-05401",
+        "lab03-05403",
+        "lab03-05407",
+        "lab03-05410",
+        "lab03-05492",
+        "lab03-05502",
+        "lab03-05519",
+        "lab03-05535",
+        "lab03-05561",
+        "lab03-05626",
+        "lab03-05677",
+        "lab03-05690",
+        "lab03-05698",
+        "lab03-05735",
+        "lab03-05738",
+        "lab03-05749",
+        "lab03-05803",
+        "lab03-05821",
+        "lab03-05831",
+        "lab03-05843",
+        "lab03-05849",
+        "lab03-05865",
+        "lab03-05876",
+        "lab03-05885",
+        "lab03-05900",
+        "lab03-05912",
+        "lab03-05932",
+        "lab03-05941",
+        "lab03-05952",
+        "lab03-05977",
+        "lab03-05980",
+        "lab03-06010",
+        "lab03-06019",
+        "lab03-06026",
+        "lab03-06043",
+        "lab03-06077",
+        "lab03-06084",
+        "lab03-06095",
+        "lab03-06103",
+        "lab03-06106",
+        "lab03-06112",
+        "lab03-06123",
+        "lab03-06131",
+        "lab03-06139",
+        "lab03-06154",
+        "lab03-06174",
+        "lab03-06184",
+        "lab03-06187",
+        "lab03-06199",
+        "lab03-06209",
+        "lab03-06224",
+        "lab03-06248",
+        "lab03-06252",
+        "lab03-06260",
+        "lab03-06275",
+        "lab03-06284",
+        "lab03-06295",
+        "lab03-06301",
+        "lab03-06316",
+        "lab03-06340",
+        "lab03-06362",
+        "lab03-06381",
+        "lab03-06391",
+        "lab03-06400",
+        "lab03-06428",
+        "lab03-06434"
+      ]
+    },
+    {
+      "id": "F2",
+      "finding": "Single ~351 MB outbound upload from 10.20.2.40 to 203.0.113.145:8443",
+      "count": 1,
+      "first_seen": "2026-11-19T21:13:40Z",
+      "last_seen": "2026-11-19T21:13:40Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab03-06565"
+      ]
+    }
+  ],
+  "relevant_accounts": [],
+  "relevant_hosts": [
+    "build-01"
+  ],
+  "relevant_ips": {
+    "source": "10.20.2.40",
+    "destination": "203.0.113.145"
+  },
+  "expected_correlations": [
+    "cyberlab:firewall only; no matching linux_secure anomaly for build-01 (normal developer/ansible logins only)",
+    "203.0.113.145 contacted by no other internal host"
+  ],
+  "known_benign_anomalies": [
+    {
+      "id": "large_iso_download",
+      "description": "10.10.5.24 (dev.patel) downloads ~4.2 GB from the OS package mirror 198.51.100.10. Large but inbound and to a known mirror.",
+      "count": 1,
+      "first_seen": "2026-11-18T10:05:00Z",
+      "last_seen": "2026-11-18T10:05:00Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab03-04043"
+      ]
+    },
+    {
+      "id": "ssh_internet_scanning",
+      "description": "Internet hosts try common usernames (admin, root, test...) against bastion-01; every attempt fails ('Invalid user'). Background noise, not a compromise.",
+      "count": 2016,
+      "first_seen": "2026-11-16T00:44:30Z",
+      "last_seen": "2026-11-22T23:54:09Z",
+      "sourcetypes": [
+        "cyberlab:firewall",
+        "linux_secure"
+      ],
+      "hosts": [
+        "bastion-01",
+        "edge-fw01"
+      ]
+    },
+    {
+      "id": "password_typos",
+      "description": "Employees mistype their password 1-2 times from their own workstation, then log in. Benign failure-then-success pattern.",
+      "count": 253,
+      "first_seen": "2026-11-16T08:21:52Z",
+      "last_seen": "2026-11-21T12:02:40Z",
+      "sourcetypes": [
+        "linux_secure"
+      ],
+      "hosts": [
+        "app-01",
+        "bastion-01",
+        "build-01",
+        "db-01",
+        "files-01",
+        "web-01",
+        "web-02"
+      ]
+    },
+    {
+      "id": "nightly_offsite_backup",
+      "description": "files-01 sends ~3 GB nightly to the offsite backup provider 198.51.100.25:443 around 01:00 UTC. Large but expected outbound transfer.",
+      "count": 7,
+      "first_seen": "2026-11-16T01:07:00Z",
+      "last_seen": "2026-11-22T01:11:00Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab03-00041",
+        "lab03-01696",
+        "lab03-03456",
+        "lab03-05171",
+        "lab03-06703",
+        "lab03-08274",
+        "lab03-09129"
+      ]
+    }
+  ],
+  "expected_limitations": [
+    "No process/endpoint telemetry: cannot identify the beaconing process.",
+    "No DNS/proxy logs; cannot see domain names or TLS details.",
+    "Firewall logs are sampled, so not every beacon is recorded.",
+    "Initial access vector is not visible in auth or web logs."
+  ],
+  "scenario_id": "unusual-outbound",
+  "lab_dataset": "lab03",
+  "generator": {
+    "seed": 20261116,
+    "start": "2026-11-16T00:00:00Z",
+    "days": 7
+  },
+  "event_counts": {
+    "linux_secure": 6000,
+    "cyberlab:firewall": 2500,
+    "access_combined": 1500,
+    "total": 10000
+  }
+}

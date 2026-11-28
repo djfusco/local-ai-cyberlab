@@ -1,0 +1,11 @@
+---
+# Merged by splunk-ansible over its built-in defaults (documented in
+# docker-splunk docs/ADVANCED.md "Using default.yml"). Secrets are NOT stored
+# here; they come from environment variables in .env.
+splunk:
+  hec:
+    enable: True
+    ssl: True
+    port: 8088
+    # Lab-CA-signed certificate so ingestion clients can verify TLS.
+    cert: /mnt/cyberlab-certs/splunk-server.pem

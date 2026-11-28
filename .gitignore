@@ -1,0 +1,10 @@
+.env
+certs/
+datasets/generated/
+state/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store

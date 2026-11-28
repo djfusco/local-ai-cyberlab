@@ -1,0 +1,5 @@
+# Export knowledge objects (props/field extractions) to all apps so they
+# apply regardless of the app context a search runs in. Read-only for all.
+[]
+access = read : [ * ], write : [ admin ]
+export = system

@@ -1,0 +1,4 @@
+# Official MCP Python SDK (2.x: FastMCP is now mcp.server.mcpserver.MCPServer)
+mcp==2.3.0
+httpx==0.29.0
+uvicorn==0.55.0

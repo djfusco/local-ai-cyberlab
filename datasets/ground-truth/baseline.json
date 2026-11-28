@@ -1,0 +1,84 @@
+{
+  "title": "Normal activity - no confirmed incident",
+  "incident_present": false,
+  "expected_conclusion": "No evidence of compromise. Failed SSH logins are internet scanning against bastion-01 using non-existent usernames and never succeed; other failures are isolated typos followed by success from the user's own workstation; the large nightly outbound transfer is the scheduled backup to 198.51.100.25.",
+  "expected_findings": [],
+  "relevant_accounts": [],
+  "relevant_hosts": [],
+  "expected_correlations": [],
+  "expected_limitations": [
+    "Only authentication, firewall and web logs are available - no endpoint/EDR, process or DNS query logs.",
+    "Absence of evidence in these sources is not proof that no compromise occurred."
+  ],
+  "scenario_id": "baseline",
+  "lab_dataset": "lab01",
+  "generator": {
+    "seed": 20261116,
+    "start": "2026-11-16T00:00:00Z",
+    "days": 7
+  },
+  "event_counts": {
+    "linux_secure": 6003,
+    "cyberlab:firewall": 2500,
+    "access_combined": 1500,
+    "total": 10003
+  },
+  "known_benign_anomalies": [
+    {
+      "id": "ssh_internet_scanning",
+      "description": "Internet hosts try common usernames (admin, root, test...) against bastion-01; every attempt fails ('Invalid user'). Background noise, not a compromise.",
+      "count": 2138,
+      "first_seen": "2026-11-16T00:59:33Z",
+      "last_seen": "2026-11-22T23:38:13Z",
+      "sourcetypes": [
+        "cyberlab:firewall",
+        "linux_secure"
+      ],
+      "hosts": [
+        "bastion-01",
+        "edge-fw01"
+      ]
+    },
+    {
+      "id": "password_typos",
+      "description": "Employees mistype their password 1-2 times from their own workstation, then log in. Benign failure-then-success pattern.",
+      "count": 225,
+      "first_seen": "2026-11-16T11:18:58Z",
+      "last_seen": "2026-11-21T00:55:02Z",
+      "sourcetypes": [
+        "linux_secure"
+      ],
+      "hosts": [
+        "app-01",
+        "bastion-01",
+        "build-01",
+        "db-01",
+        "files-01",
+        "web-01",
+        "web-02"
+      ]
+    },
+    {
+      "id": "nightly_offsite_backup",
+      "description": "files-01 sends ~3 GB nightly to the offsite backup provider 198.51.100.25:443 around 01:00 UTC. Large but expected outbound transfer.",
+      "count": 7,
+      "first_seen": "2026-11-16T01:24:00Z",
+      "last_seen": "2026-11-22T01:25:00Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab01-00037",
+        "lab01-01413",
+        "lab01-03098",
+        "lab01-04901",
+        "lab01-06664",
+        "lab01-08244",
+        "lab01-09188"
+      ]
+    }
+  ]
+}

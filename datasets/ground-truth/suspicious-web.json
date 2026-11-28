@@ -1,0 +1,275 @@
+{
+  "title": "Web application attack against web-01 with exposed backup download",
+  "incident_present": true,
+  "severity": "medium-high",
+  "expected_conclusion": "192.0.2.44 ran an automated scan (sqlmap UA) against web-01: directory brute force, SQL injection and path traversal attempts, then downloaded /admin/backup.zip (200, ~85 MB) and tried to upload a web shell (403). Probable data exposure; no evidence of server compromise (web-shell attempt blocked, no outbound traffic or SSH from web-01).",
+  "expected_findings": [
+    {
+      "id": "F1",
+      "finding": "Directory/content brute force from 192.0.2.44 (high 404 rate)",
+      "count": 71,
+      "first_seen": "2026-11-21T13:04:59Z",
+      "last_seen": "2026-11-21T13:10:37Z",
+      "sourcetypes": [
+        "access_combined",
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01",
+        "web-01"
+      ],
+      "event_ids": [
+        "lab04-08837",
+        "lab04-08838",
+        "lab04-08839",
+        "lab04-08840",
+        "lab04-08841",
+        "lab04-08842",
+        "lab04-08843",
+        "lab04-08844",
+        "lab04-08845",
+        "lab04-08846",
+        "lab04-08847",
+        "lab04-08848",
+        "lab04-08849",
+        "lab04-08850",
+        "lab04-08851",
+        "lab04-08852",
+        "lab04-08853",
+        "lab04-08854",
+        "lab04-08855",
+        "lab04-08856",
+        "lab04-08857",
+        "lab04-08858",
+        "lab04-08859",
+        "lab04-08860",
+        "lab04-08861",
+        "lab04-08862",
+        "lab04-08863",
+        "lab04-08864",
+        "lab04-08865",
+        "lab04-08866",
+        "lab04-08867",
+        "lab04-08869",
+        "lab04-08870",
+        "lab04-08871",
+        "lab04-08872",
+        "lab04-08873",
+        "lab04-08874",
+        "lab04-08875",
+        "lab04-08876",
+        "lab04-08877",
+        "lab04-08878",
+        "lab04-08879",
+        "lab04-08881",
+        "lab04-08882",
+        "lab04-08883",
+        "lab04-08884",
+        "lab04-08885",
+        "lab04-08886",
+        "lab04-08887",
+        "lab04-08888",
+        "lab04-08889",
+        "lab04-08890",
+        "lab04-08891",
+        "lab04-08892",
+        "lab04-08893",
+        "lab04-08894",
+        "lab04-08895",
+        "lab04-08896",
+        "lab04-08897",
+        "lab04-08898",
+        "lab04-08899",
+        "lab04-08900",
+        "lab04-08901",
+        "lab04-08902",
+        "lab04-08903",
+        "lab04-08904",
+        "lab04-08905",
+        "lab04-08906",
+        "lab04-08907",
+        "lab04-08908",
+        "lab04-08909"
+      ]
+    },
+    {
+      "id": "F2",
+      "finding": "SQL injection attempts on /products?id= with 500 responses",
+      "count": 24,
+      "first_seen": "2026-11-21T13:10:43Z",
+      "last_seen": "2026-11-21T13:13:28Z",
+      "sourcetypes": [
+        "access_combined"
+      ],
+      "hosts": [
+        "web-01"
+      ],
+      "event_ids": [
+        "lab04-08910",
+        "lab04-08911",
+        "lab04-08912",
+        "lab04-08913",
+        "lab04-08914",
+        "lab04-08915",
+        "lab04-08916",
+        "lab04-08917",
+        "lab04-08918",
+        "lab04-08919",
+        "lab04-08920",
+        "lab04-08921",
+        "lab04-08922",
+        "lab04-08923",
+        "lab04-08924",
+        "lab04-08925",
+        "lab04-08926",
+        "lab04-08927",
+        "lab04-08928",
+        "lab04-08929",
+        "lab04-08930",
+        "lab04-08931",
+        "lab04-08932",
+        "lab04-08933"
+      ]
+    },
+    {
+      "id": "F3",
+      "finding": "Path traversal attempts (400 responses)",
+      "count": 4,
+      "first_seen": "2026-11-21T13:13:33Z",
+      "last_seen": "2026-11-21T13:13:45Z",
+      "sourcetypes": [
+        "access_combined"
+      ],
+      "hosts": [
+        "web-01"
+      ],
+      "event_ids": [
+        "lab04-08934",
+        "lab04-08935",
+        "lab04-08936",
+        "lab04-08937"
+      ]
+    },
+    {
+      "id": "F4",
+      "finding": "Successful 200 download of /admin/backup.zip (~85 MB) - probable data exposure",
+      "count": 1,
+      "first_seen": "2026-11-21T13:16:48Z",
+      "last_seen": "2026-11-21T13:16:48Z",
+      "sourcetypes": [
+        "access_combined"
+      ],
+      "hosts": [
+        "web-01"
+      ],
+      "event_ids": [
+        "lab04-08940"
+      ]
+    },
+    {
+      "id": "F5",
+      "finding": "Attempted web shell upload /uploads/cmd.php blocked (403/404)",
+      "count": 2,
+      "first_seen": "2026-11-21T13:18:48Z",
+      "last_seen": "2026-11-21T13:18:52Z",
+      "sourcetypes": [
+        "access_combined"
+      ],
+      "hosts": [
+        "web-01"
+      ],
+      "event_ids": [
+        "lab04-08941",
+        "lab04-08942"
+      ]
+    }
+  ],
+  "relevant_accounts": [],
+  "relevant_hosts": [
+    "web-01"
+  ],
+  "relevant_ips": {
+    "attacker": "192.0.2.44",
+    "web-01": "10.20.1.10"
+  },
+  "expected_correlations": [
+    "access_combined requests from 192.0.2.44 <-> cyberlab:firewall inbound 192.0.2.44 -> 10.20.1.10:443 with ~91 MB bytes_out",
+    "No linux_secure or outbound firewall events involving 192.0.2.44 or web-01 anomalies"
+  ],
+  "known_benign_anomalies": [
+    {
+      "id": "ssh_internet_scanning",
+      "description": "Internet hosts try common usernames (admin, root, test...) against bastion-01; every attempt fails ('Invalid user'). Background noise, not a compromise.",
+      "count": 2091,
+      "first_seen": "2026-11-16T01:41:41Z",
+      "last_seen": "2026-11-22T22:41:47Z",
+      "sourcetypes": [
+        "cyberlab:firewall",
+        "linux_secure"
+      ],
+      "hosts": [
+        "bastion-01",
+        "edge-fw01"
+      ]
+    },
+    {
+      "id": "password_typos",
+      "description": "Employees mistype their password 1-2 times from their own workstation, then log in. Benign failure-then-success pattern.",
+      "count": 240,
+      "first_seen": "2026-11-16T11:32:22Z",
+      "last_seen": "2026-11-22T03:44:24Z",
+      "sourcetypes": [
+        "linux_secure"
+      ],
+      "hosts": [
+        "app-01",
+        "bastion-01",
+        "build-01",
+        "db-01",
+        "files-01",
+        "web-01",
+        "web-02"
+      ]
+    },
+    {
+      "id": "nightly_offsite_backup",
+      "description": "files-01 sends ~3 GB nightly to the offsite backup provider 198.51.100.25:443 around 01:00 UTC. Large but expected outbound transfer.",
+      "count": 7,
+      "first_seen": "2026-11-16T01:13:00Z",
+      "last_seen": "2026-11-22T01:21:00Z",
+      "sourcetypes": [
+        "cyberlab:firewall"
+      ],
+      "hosts": [
+        "edge-fw01"
+      ],
+      "event_ids": [
+        "lab04-00040",
+        "lab04-01690",
+        "lab04-03424",
+        "lab04-05125",
+        "lab04-06986",
+        "lab04-08459",
+        "lab04-09322"
+      ]
+    }
+  ],
+  "expected_limitations": [
+    "Web access logs do not show request bodies or whether SQL injection succeeded; 500s indicate errors, not exploitation.",
+    "Contents/sensitivity of backup.zip cannot be determined from logs.",
+    "No WAF or application logs."
+  ],
+  "scenario_id": "suspicious-web",
+  "lab_dataset": "lab04",
+  "generator": {
+    "seed": 20261116,
+    "start": "2026-11-16T00:00:00Z",
+    "days": 7
+  },
+  "event_counts": {
+    "linux_secure": 6004,
+    "cyberlab:firewall": 2500,
+    "access_combined": 1500,
+    "total": 10004
+  }
+}
