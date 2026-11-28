@@ -226,3 +226,21 @@ async def test_repeated_identical_query_is_cached_then_refused(tools):
     assert r3["ok"] is False and r3["error"]["code"] == "repeated_query"
     r4 = await tools.search_splunk(q + " by sourcetype", "-7d", "now", 10)
     assert r4["ok"]
+
+
+@respx.mock
+async def test_per_answer_tool_budget(tmp_path):
+    import server
+    s = settings(tmp_path)
+    t = SplunkTools(s, SplunkClient(BASE, "u", "p", None), AuditLogger(s.audit_log))
+    tok = server.CURRENT_MESSAGE_ID.set("msg-1")
+    try:
+        results = [t.charge("search_splunk") for _ in range(server.BUDGET_HARD + 1)]
+    finally:
+        server.CURRENT_MESSAGE_ID.reset(tok)
+    assert results[0] == (None, None)
+    assert results[server.BUDGET_SOFT - 1][1] and "Wrap up" in results[server.BUDGET_SOFT - 1][1]
+    err, _ = results[-1]
+    assert err["error"]["code"] == "tool_budget_exhausted"
+    # no header -> no budget
+    assert t.charge("search_splunk") == (None, None)

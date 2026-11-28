@@ -102,12 +102,12 @@ services:
       # Cap agentic tool-calling turns per answer (default 1024). At the cap the
       # model must write its final answer without tools - protects against
       # local models that loop on the same tool call.
-      CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS: "15"
+      CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS: "25"
       # MCP (Streamable HTTP) tool server, documented TOOL_SERVER_CONNECTIONS
       # ConfigVar. Applied on first start; afterwards the value saved in
       # Open WebUI's database wins (ENABLE_PERSISTENT_CONFIG default).
       TOOL_SERVER_CONNECTIONS: >-
-        [{"type":"mcp","url":"http://mcp-server:8001/mcp","path":"","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"splunk","name":"Splunk (cyberlab)","description":"Read-only Splunk search tools for the cyberlab index"}}]
+        [{"type":"mcp","url":"http://mcp-server:8001/mcp","path":"","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","headers":{"X-Cyberlab-Message-Id":"{{MESSAGE_ID}}"},"config":{"enable":true},"info":{"id":"splunk","name":"Splunk (cyberlab)","description":"Read-only Splunk search tools for the cyberlab index"}}]
     ports:
       - "127.0.0.1:3000:8080"
     volumes:

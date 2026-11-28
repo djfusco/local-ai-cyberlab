@@ -17,6 +17,7 @@ import logging
 import sys
 import time
 import uuid
+from contextvars import ContextVar
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -48,6 +49,15 @@ log = logging.getLogger("cyberlab.mcp")
 REPEAT_WINDOW_S = 120
 REPEAT_LIMIT = 3  # 3rd identical query inside the window is refused
 
+# Per-answer tool-call budget. Open WebUI sends X-Cyberlab-Message-Id ({{MESSAGE_ID}}
+# header placeholder) so calls belonging to one assistant answer can be counted.
+# Beyond the soft limit results carry a wrap-up note; beyond the hard limit tools
+# refuse, so the model writes its answer before Open WebUI's hard iteration cap
+# (which, when hit, ends the message without any answer text).
+CURRENT_MESSAGE_ID: ContextVar[str | None] = ContextVar("current_message_id", default=None)
+BUDGET_SOFT = 12
+BUDGET_HARD = 18
+
 
 # --------------------------------------------------------------------------
 # Audit logging
@@ -64,7 +74,7 @@ class AuditLogger:
             self._logger.addHandler(h)
 
     def write(self, **record: Any) -> None:
-        record = {"ts": datetime.now(timezone.utc).isoformat(), **record}
+        record = {"ts": datetime.now(timezone.utc).isoformat(), "message_id": CURRENT_MESSAGE_ID.get(), **record}
         self._logger.info(json.dumps(record, default=str))
 
 
@@ -80,6 +90,28 @@ class SplunkTools:
         # Repeat guard: some local models get stuck re-issuing the same query.
         # key -> (first_seen_monotonic, count, cached_payload)
         self._recent: "OrderedDict[tuple, list]" = OrderedDict()
+        self._budget: "OrderedDict[str, int]" = OrderedDict()
+
+    def charge(self, tool: str) -> tuple[dict[str, Any] | None, str | None]:
+        """Count a tool call against the current answer's budget.
+        Returns (error_payload_or_None, note_or_None)."""
+        mid = CURRENT_MESSAGE_ID.get()
+        if not mid:
+            return None, None
+        n = self._budget.get(mid, 0) + 1
+        self._budget[mid] = n
+        self._budget.move_to_end(mid)
+        while len(self._budget) > 500:
+            self._budget.popitem(last=False)
+        if n > BUDGET_HARD:
+            return self._error(tool, uuid.uuid4().hex[:12], "tool_budget_exhausted",
+                               f"Tool-call budget for this answer is used up ({BUDGET_HARD} calls). Do not call any more tools. "
+                               "Write your answer now from the evidence already gathered, and list anything you could not verify.",
+                               executed=False), None
+        if n >= BUDGET_SOFT:
+            return None, (f"Tool call {n} of {BUDGET_HARD} for this answer. Wrap up: at most {BUDGET_HARD - n} more calls, "
+                          "then write the answer from the evidence gathered.")
+        return None, None
 
     # -- helpers -----------------------------------------------------------
     def _error(self, tool: str, call_id: str, code: str, message: str, **extra: Any) -> dict[str, Any]:
@@ -302,10 +334,19 @@ def build_mcp(tools: SplunkTools) -> MCPServer:
     mcp = MCPServer(name="splunk-cyberlab", version="1.0.0", instructions=SERVER_INSTRUCTIONS)
     ro = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}
 
+    async def guarded(name: str, coro_fn):
+        err, note = tools.charge(name)
+        if err:
+            return err
+        result = await coro_fn()
+        if note:
+            result["budget_note"] = note
+        return result
+
     @mcp.tool(annotations=ro)
     async def list_indexes() -> dict[str, Any]:
         """List the Splunk indexes this server is permitted to search, with event counts."""
-        return await tools.list_indexes()
+        return await guarded("list_indexes", lambda: tools.list_indexes())
 
     @mcp.tool(annotations=ro)
     async def list_sourcetypes(earliest_time: str = "-365d", latest_time: str = "now", index: str = "") -> dict[str, Any]:
@@ -314,7 +355,7 @@ def build_mcp(tools: SplunkTools) -> MCPServer:
         Use the first_event/last_event values to choose earliest_time/latest_time for later searches.
         earliest_time/latest_time accept 'now', relative times like '-7d' or '-24h@h', or ISO 8601 such as '2026-11-20T00:00:00Z'.
         """
-        return await tools.list_sourcetypes(earliest_time, latest_time, index or None)
+        return await guarded("list_sourcetypes", lambda: tools.list_sourcetypes(earliest_time, latest_time, index or None))
 
     @mcp.tool(annotations=ro)
     async def search_splunk(query: str, earliest_time: str = "-365d", latest_time: str = "now", max_results: int = 100) -> dict[str, Any]:
@@ -328,17 +369,17 @@ def build_mcp(tools: SplunkTools) -> MCPServer:
         max_results: 1-500 (default 100). Prefer aggregations (stats/top/timechart) over large raw event lists.
         Returns executed_query, search_id, status, duration_seconds, result_count, truncated, messages and results.
         """
-        return await tools.search_splunk(query, earliest_time, latest_time, max_results)
+        return await guarded("search_splunk", lambda: tools.search_splunk(query, earliest_time, latest_time, max_results))
 
     @mcp.tool(annotations=ro)
     async def get_sample_events(sourcetype: str, count: int = 5, earliest_time: str = "-365d", latest_time: str = "now") -> dict[str, Any]:
         """Return up to `count` (max 20) raw sample events of a sourcetype, with extracted fields, to learn the data structure."""
-        return await tools.get_sample_events(sourcetype, count, earliest_time, latest_time)
+        return await guarded("get_sample_events", lambda: tools.get_sample_events(sourcetype, count, earliest_time, latest_time))
 
     @mcp.tool(annotations=ro)
     async def get_field_summary(sourcetype: str, earliest_time: str = "-365d", latest_time: str = "now", sample_size: int = 5000) -> dict[str, Any]:
         """Summarise the fields of a sourcetype: type (numeric/string), coverage, distinct counts, top values and numeric stats."""
-        return await tools.get_field_summary(sourcetype, earliest_time, latest_time, sample_size)
+        return await guarded("get_field_summary", lambda: tools.get_field_summary(sourcetype, earliest_time, latest_time, sample_size))
 
     return mcp
 
@@ -362,7 +403,12 @@ class BearerAuthMiddleware:
             self.audit.write(event="auth_rejected", path=scope.get("path"), client=client[0])
             resp = JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
             return await resp(scope, receive, send)
-        return await self.app(scope, receive, send)
+        mid = headers.get(b"x-cyberlab-message-id", b"").decode("ascii", "ignore").strip()[:100] or None
+        token = CURRENT_MESSAGE_ID.set(mid)
+        try:
+            return await self.app(scope, receive, send)
+        finally:
+            CURRENT_MESSAGE_ID.reset(token)
 
 
 def create_app(settings: Settings | None = None, client: SplunkClient | None = None):

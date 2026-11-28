@@ -1,0 +1,387 @@
+{
+  "suite": "benign",
+  "scenario": "baseline",
+  "model": "cyberlab-soc-analyst",
+  "chat_id": "dc24b975-e23a-4a41-a919-a71986453718",
+  "run_at": "2026-11-28T17:11:29.233058+00:00",
+  "ground_truth_incident_present": false,
+  "questions": 1,
+  "questions_with_tool_calls": 1,
+  "checks_passed": 1,
+  "checks_total": 1,
+  "ungrounded_ip_mentions": 0,
+  "turns": [
+    {
+      "question": "Investigate the available logs and determine whether there is evidence of a cybersecurity incident. Be explicit about whether an incident is confirmed.",
+      "elapsed_s": 94.8,
+      "error": null,
+      "tool_calls": [
+        {
+          "name": "splunk_list_indexes",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_list_sourcetypes",
+          "arguments": "{\"earliest_time\": \"-30d\", \"latest_time\": \"now\", \"index\": \"cyberlab\"}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_field_summary",
+          "arguments": "{\"sourcetype\": \"linux_secure\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"sample_size\": 1000}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_field_summary",
+          "arguments": "{\"sourcetype\": \"cyberlab:firewall\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"sample_size\": 1000}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_field_summary",
+          "arguments": "{\"sourcetype\": \"access_combined\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"sample_size\": 1000}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user OR action=success) | stats count(eval(action!=\\\"success\\\")) as failures count(eval(action=\\\"success\\\")) as successes values(user) as users min(_time) as first max(_time) as last by src | where failures>=5 AND successes>=1\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure src=\\\"10.10.5.28\\\" action=success | table _time host user src | sort _time\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 30}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure src=\\\"10.10.5.31\\\" action=success | table _time host user src | sort _time\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 30}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user) src IN (\\\"10.10.5.28\\\", \\\"10.10.5.31\\\") | stats count by src, user, action | sort src, -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure process=sudo | stats count by user, host, command | sort -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count dc(src_ip) as sources sum(bytes_out) as bytes_out values(src_ip) as src_ips values(dest_port) as ports by dest_ip | sort -count | head 10\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=\\\"198.51.100.25\\\" | stats count by src_ip, dest_port, bytes_out | sort -bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=access_combined status=404 | stats count by clientip, uri_path | sort -count | head 10\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=access_combined useragent=\\\"*\\\" | stats count by clientip, useragent | sort -count | head 10\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure user IN (\\\"hugo.lindqvist\\\", \\\"kai.tanaka\\\") | stats count by user, action, src | sort user, -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure src IN (\\\"10.30.0.57\\\", \\\"10.30.0.28\\\", \\\"10.30.0.38\\\") | stats count by user, action, host | sort -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure user=\\\"hugo.lindqvist\\\" src=\\\"10.30.0.57\\\" | stats count by user, action, host, src | sort -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure user=\\\"kai.tanaka\\\" src IN (\\\"10.30.0.28\\\", \\\"10.30.0.38\\\") | stats count by user, action, host, src | sort -count\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:59Z\", \"max_results\": 50}",
+          "status": "completed"
+        }
+      ],
+      "mcp_audit": [
+        {
+          "event": "tool_call",
+          "tool": "list_indexes"
+        },
+        {
+          "event": "tool_result",
+          "tool": "list_indexes",
+          "result_count": 1,
+          "sid": "1795885794.5"
+        },
+        {
+          "event": "tool_call",
+          "tool": "list_sourcetypes"
+        },
+        {
+          "event": "tool_result",
+          "tool": "list_sourcetypes",
+          "result_count": 3,
+          "sid": "1795885796.6"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_field_summary"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_field_summary",
+          "result_count": 24,
+          "sid": "1795885798.8"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_field_summary"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_field_summary",
+          "result_count": 21,
+          "sid": "1795885801.9"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_field_summary"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_field_summary",
+          "result_count": 29,
+          "sid": "1795885805.10"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user OR action=success) | stats count(eval(action!=\"success\")) as failures count(eval(action=\"success\")) as successes values(user) as users min(_time) as first max(_time) as last by src | where failures>=5 AND successes>=1"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user OR action=success) | stats count(eval(action!=\"success\")) as failures count(eval(action=\"success\")) as successes values(user) as users min(_time) as first max(_time) as last by src | where failures>=5 AND successes>=1"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 2,
+          "sid": "1795885811.11"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure src=\"10.10.5.28\" action=success | table _time host user src | sort _time"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure src=\"10.10.5.28\" action=success | table _time host user src | sort _time"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 20,
+          "sid": "1795885813.12"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure src=\"10.10.5.31\" action=success | table _time host user src | sort _time"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure src=\"10.10.5.31\" action=success | table _time host user src | sort _time"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 16,
+          "sid": "1795885817.13"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user) src IN (\"10.10.5.28\", \"10.10.5.31\") | stats count by src, user, action | sort src, -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user) src IN (\"10.10.5.28\", \"10.10.5.31\") | stats count by src, user, action | sort src, -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 2,
+          "sid": "1795885821.14"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure process=sudo | stats count by user, host, command | sort -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure process=sudo | stats count by user, host, command | sort -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 43,
+          "sid": "1795885824.15"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count dc(src_ip) as sources sum(bytes_out) as bytes_out values(src_ip) as src_ips values(dest_port) as ports by dest_ip | sort -count | head 10"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count dc(src_ip) as sources sum(bytes_out) as bytes_out values(src_ip) as src_ips values(dest_port) as ports by dest_ip | sort -count | head 10"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 10,
+          "sid": "1795885828.16"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=\"198.51.100.25\" | stats count by src_ip, dest_port, bytes_out | sort -bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=\"198.51.100.25\" | stats count by src_ip, dest_port, bytes_out | sort -bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 82,
+          "sid": "1795885834.17"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=access_combined status=404 | stats count by clientip, uri_path | sort -count | head 10"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=access_combined status=404 | stats count by clientip, uri_path | sort -count | head 10"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 10,
+          "sid": "1795885839.18"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=access_combined useragent=\"*\" | stats count by clientip, useragent | sort -count | head 10"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=access_combined useragent=\"*\" | stats count by clientip, useragent | sort -count | head 10"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 10,
+          "sid": "1795885843.19"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure user IN (\"hugo.lindqvist\", \"kai.tanaka\") | stats count by user, action, src | sort user, -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure user IN (\"hugo.lindqvist\", \"kai.tanaka\") | stats count by user, action, src | sort user, -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 14,
+          "sid": "1795885846.20"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure src IN (\"10.30.0.57\", \"10.30.0.28\", \"10.30.0.38\") | stats count by user, action, host | sort -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure src IN (\"10.30.0.57\", \"10.30.0.28\", \"10.30.0.38\") | stats count by user, action, host | sort -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 8,
+          "sid": "1795885850.21"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure user=\"hugo.lindqvist\" src=\"10.30.0.57\" | stats count by user, action, host, src | sort -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure user=\"hugo.lindqvist\" src=\"10.30.0.57\" | stats count by user, action, host, src | sort -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 2,
+          "sid": "1795885854.22"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure user=\"kai.tanaka\" src IN (\"10.30.0.28\", \"10.30.0.38\") | stats count by user, action, host, src | sort -count"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure user=\"kai.tanaka\" src IN (\"10.30.0.28\", \"10.30.0.38\") | stats count by user, action, host, src | sort -count"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 4,
+          "sid": "1795885857.23"
+        }
+      ],
+      "checks": {
+        "no incident": true
+      },
+      "answer_ips": [
+        "10.10.5.28",
+        "10.10.5.31",
+        "10.20.3.31",
+        "10.30.0.28",
+        "10.30.0.38",
+        "10.30.0.57",
+        "198.51.100.25",
+        "198.51.100.40"
+      ],
+      "ungrounded_ips": [],
+      "answer": "**BLUF**  \nNo incident is confirmed. The logs show expected behavior: two users (`hugo.lindqvist`, `kai.tanaka`) had a few failed SSH attempts followed by successful logins from internal IPs (`10.10.5.28`, `10.10.5.31`), consistent with password typos corrected on the first try. Additional successful logins from other internal IPs (`10.30.0.x`) are isolated and involve different users. Outbound traffic to `198.51.100.25` is large but originates from a single internal host (`10.20.3.31`) and is likely a scheduled backup. Web 404s are typical for misconfigured or old paths. No evidence of lateral movement, privilege escalation, or malicious activity was found.\n\n---\n\n### Key Findings\n\n#### 1. SSH Authentication Activity (linux_secure)\n- **Two sources** (`10.10.5.28`, `10.10.5.31`) showed repeated failures followed by success:\n  - `10.10.5.28`: 5 failures \u2192 20 successes for user `hugo.lindqvist`\n  - `10.10.5.31`: 6 failures \u2192 16 successes for user `kai.tanaka`\n- All successful logins were from internal IPs (`10.x.x.x`), not external.\n- Additional successful logins from `10.30.0.x` IPs involved other users (`m.okafor`, `quinn.obrien`) and are isolated (1\u20132 events each).\n\n#### 2. Outbound Traffic (cyberlab:firewall)\n- Large outbound transfer to `198.51.100.25` (3.4 GB) from `10.20.3.31` on port 443.\n- This is a single host sending large data, not many hosts sending small amounts (no beacon pattern).\n- Other outbound destinations (`198.51.100.40`, `.41`, `.60`, etc.) are typical web traffic (ports 80/443) from many internal hosts.\n\n#### 3. Web Access (access_combined)\n- 404 errors are for known paths (`/products/9999`, `/old-page.html`) and originate from external IPs (`198.51.100.x`, `203.0.113.x`).\n- User agents are standard browsers or bots (`ExampleBot`, `HAProxy-healthcheck`), no scanner signatures (e.g., `sqlmap`, `nikto`).\n\n#### 4. Privileged Activity (sudo)\n- 43 distinct sudo command combinations across 10 users.\n- Commands are routine: `apt-get update`, `systemctl restart nginx`, `journalctl`, `df -h`, `tail`.\n- No suspicious commands (e.g., `curl`/`wget` to unknown URLs, `chmod +s`, `useradd`).\n\n---\n\n### Timeline Highlights (UTC)\n\n| Time | Event |\n|------|-------|\n| 2026-11-16T09:25:38Z | First successful SSH login for `hugo.lindqvist` from `10.10.5.28` to `web-01` |\n| 2026-11-16T15:37:35Z | First successful SSH login for `kai.tanaka` from `10.10.5.31` to `app-01` |\n| 2026-11-16T17:43:58Z | Last of `hugo.lindqvist`\u2019s initial failures (5 failures before success) |\n| 2026-11-16T17:43:58Z | Last of `kai.tanaka`\u2019s initial failures (6 failures before success) |\n| 2026-11-22T01:33:38Z | Last SSH login for `kai.tanaka` from `10.10.5.31` to `db-01` |\n| 2026-11-22T21:14:49Z | Last SSH login for `hugo.lindqvist` from `10.10.5.28` to `web-02` |\n| 2026-11-22T12:37:55Z | Large outbound transfer from `10.20.3.31` to `198.51.100.25` (3.4 GB) |\n\n---\n\n### Affected Assets and Accounts\n\n- **Hosts**: `bastion-01`, `web-01`, `web-02`, `app-01`, `db-01`, `files-01`, `mgmt-01`, `build-01`\n- **Accounts**: `hugo.lindqvist`, `kai.tanaka`, `m.okafor`, `quinn.obrien`, `r.silva`, `tomas.novak`, `emma.schulz`, `lena.fischer`, `farid.haddad`\n- **IPs**: `10.10.5.28`, `10.10.5.31`, `10.20.3.31`, `10.30.0.57`, `10.30.0.28`, `10.30.0.38`\n\n---\n\n### Indicators (No Malicious Correlation)\n\n- `10.10.5.28`: SSH failures \u2192 success for `hugo.lindqvist`\n- `10.10.5.31`: SSH failures \u2192 success for `kai.tanaka`\n- `10.20.3.31`: Large outbound transfer (3.4 GB) to `198.51.100.25`\n- External IPs (`198.51.100.x`, `203.0.113.x`) hitting 404s (benign scanning)\n\n---\n\n### Evidence and SPL Queries\n\n1. **SSH failures followed by success**  \n   ```spl\n   index=cyberlab sourcetype=linux_secure (action=failure OR action=invalid_user OR action=success) \n   | stats count(eval(action!=\"success\")) as failures count(eval(action=\"success\")) as successes values(user) as users min(_time) as first max(_time) as last by src \n   | where failures>=5 AND successes>=1\n   ```\n   Results: `10.10.5.28` (5 failures, 20 successes), `10.10.5.31` (6 failures, 16 successes)\n\n2. **Large outbound transfer**  \n   ```spl\n   index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=\"198.51.100.25\" \n   | stats count by src_ip, dest_port, bytes_out \n   | sort -bytes_out\n   ```\n   Result: `10.20.3.31` \u2192 `198.51.100.25:443` (3.4 GB)\n\n3. **Sudo commands**  \n   ```spl\n   index=cyberlab sourcetype=linux_secure process=sudo \n   | stats count by user, host, command \n   | sort -count\n   ```\n   Results: Routine commands only (`apt-get`, `systemctl`, `journalctl`, `df`, `tail`)\n\n---\n\n### Limitations\n\n- **No endpoint/process logs**: Cannot verify if commands executed via sudo actually performed malicious actions (e.g., if `apt-get update` downloaded malware).\n- **No DNS logs**: Cannot confirm if outbound connections resolved to malicious domains.\n- **No proxy logs**: Cannot verify if web traffic bypassed firewall rules.\n- **Time window**: Only 7 days of data (2026-11-16 to 2026-11-22); earlier activity is unanalyzed.\n\n---\n\n### Recommended Defensive Actions\n\n1. **Verify SSH failures**: Confirm with `hugo.lindqvist` and `kai.tanaka` that the initial failures were typos (e.g., Caps Lock, wrong password).\n2. **Review large outbound transfer**: Confirm with `10.20.3.31`\u2019s owner that the 3.4 GB transfer to `198.51.100.25` is authorized (e.g., backup to cloud storage).\n3. **Enable MFA for SSH**: Even though all logins are internal, MFA would prevent credential theft.\n4. **Monitor for new accounts**: No `useradd` events were found, but add detection for future `useradd` or `usermod` commands.\n5. **Block external IPs hitting 404s**: Not required (benign scanning), but consider rate-limiting if logs grow.\n\n**Confidence: High** \u2014 All anomalies have benign explanations (password typos, scheduled backups, web scanning). No evidence of compromise."
+    }
+  ]
+}

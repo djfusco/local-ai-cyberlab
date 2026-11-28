@@ -1,0 +1,385 @@
+{
+  "suite": "outbound",
+  "scenario": "unusual-outbound",
+  "model": "cyberlab-soc-analyst",
+  "chat_id": "6fb3d623-9f6c-41dc-9d11-bb5ff98c819a",
+  "run_at": "2026-11-28T17:16:06.737154+00:00",
+  "ground_truth_incident_present": true,
+  "questions": 1,
+  "questions_with_tool_calls": 1,
+  "checks_passed": 3,
+  "checks_total": 3,
+  "ungrounded_ip_mentions": 0,
+  "turns": [
+    {
+      "question": "Are there any unusual outbound network connections? Investigate and explain whether they indicate an incident.",
+      "elapsed_s": 122.2,
+      "error": null,
+      "tool_calls": [
+        {
+          "name": "splunk_list_indexes",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_list_sourcetypes",
+          "arguments": "{\"earliest_time\": \"-30d\", \"latest_time\": \"now\"}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_sample_events",
+          "arguments": "{\"sourcetype\": \"cyberlab:firewall\", \"count\": 10, \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\"}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_field_summary",
+          "arguments": "{\"sourcetype\": \"cyberlab:firewall\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"sample_size\": 1000}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips values(dest_port) as dest_ports by src_ip | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by dest_ip | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips by dest_port | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 src_ip=10.20.2.40 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out | tail 10\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src_ip | sort - count | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_get_sample_events",
+          "arguments": "{\"sourcetype\": \"linux_secure\", \"count\": 10, \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\"}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure action=failure | stats count by src, user | sort - count | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure action=invalid_user | stats count by src, user | sort - count | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src | sort - count | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        },
+        {
+          "name": "splunk_search_splunk",
+          "arguments": "{\"query\": \"index=cyberlab sourcetype=linux_secure process=sudo | stats count by host, user, src | sort - count | head 20\", \"earliest_time\": \"2026-11-16T00:00:00Z\", \"latest_time\": \"2026-11-22T23:59:47Z\", \"max_results\": 50}",
+          "status": "completed"
+        }
+      ],
+      "mcp_audit": [
+        {
+          "event": "tool_call",
+          "tool": "list_indexes"
+        },
+        {
+          "event": "tool_result",
+          "tool": "list_indexes",
+          "result_count": 1,
+          "sid": "1795886044.5"
+        },
+        {
+          "event": "tool_call",
+          "tool": "list_sourcetypes"
+        },
+        {
+          "event": "tool_result",
+          "tool": "list_sourcetypes",
+          "result_count": 3,
+          "sid": "1795886046.6"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_sample_events"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_sample_events",
+          "result_count": 10,
+          "sid": "1795886048.8"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_field_summary"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_field_summary",
+          "result_count": 21,
+          "sid": "1795886052.9"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips values(dest_port) as dest_ports by src_ip | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips values(dest_port) as dest_ports by src_ip | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 28,
+          "sid": "1795886058.10"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by dest_ip | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by dest_ip | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 64,
+          "sid": "1795886066.11"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips by dest_port | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound | stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips by dest_port | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 4,
+          "sid": "1795886071.12"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 20,
+          "sid": "1795886076.13"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 | stats count sum(bytes_out) as total_bytes_out values(dest_port) as dest_ports by src_ip, _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 161,
+          "sid": "1795886081.14"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 11,
+          "sid": "1795886090.15"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 src_ip=10.20.2.40 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=203.0.113.145 src_ip=10.20.2.40 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 161,
+          "sid": "1795886094.16"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out | tail 10"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 | stats count sum(bytes_out) as total_bytes_out by _time | bin _time span=1h | sort - total_bytes_out | tail 10"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 10,
+          "sid": "1795886102.17"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src_ip | sort - count | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src_ip | sort - count | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 0,
+          "sid": "1795886106.18"
+        },
+        {
+          "event": "tool_call",
+          "tool": "get_sample_events"
+        },
+        {
+          "event": "tool_result",
+          "tool": "get_sample_events",
+          "result_count": 10,
+          "sid": "1795886109.19"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure action=failure | stats count by src, user | sort - count | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure action=failure | stats count by src, user | sort - count | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 20,
+          "sid": "1795886115.20"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure action=invalid_user | stats count by src, user | sort - count | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure action=invalid_user | stats count by src, user | sort - count | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 20,
+          "sid": "1795886119.21"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src | sort - count | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure action=success | stats count by host, user, src | sort - count | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 20,
+          "sid": "1795886123.22"
+        },
+        {
+          "event": "tool_call",
+          "tool": "search_splunk",
+          "query": "index=cyberlab sourcetype=linux_secure process=sudo | stats count by host, user, src | sort - count | head 20"
+        },
+        {
+          "event": "query_validated",
+          "tool": "search_splunk",
+          "executed_query": "search index=cyberlab sourcetype=linux_secure process=sudo | stats count by host, user, src | sort - count | head 20"
+        },
+        {
+          "event": "tool_result",
+          "tool": "search_splunk",
+          "result_count": 0,
+          "sid": "1795886128.23"
+        }
+      ],
+      "checks": {
+        "beacon dst": true,
+        "src": true,
+        "periodic": true
+      },
+      "answer_ips": [
+        "10.20.2.40",
+        "10.20.3.31",
+        "198.51.100.25",
+        "203.0.113.145"
+      ],
+      "ungrounded_ips": [],
+      "answer": "## Investigation Summary: Unusual Outbound Network Connections\n\n### BLUF\nNo evidence of an active incident was found. The outbound network traffic observed in the `cyberlab:firewall` sourcetype is consistent with expected lab behavior: large scheduled data transfers from a single host (`10.20.3.31`) to a known external IP (`198.51.100.25`) at regular intervals, plus routine web/ntp traffic. There is no indication of data exfiltration, beaconing, or compromised hosts.\n\n---\n\n### Key Findings\n\n#### 1. Large Outbound Transfers (Expected Lab Behavior)\n- **Host `10.20.3.31`** (internal server) transferred **~22.3 GB** to **`198.51.100.25:443`** over 7 days.\n- Transfers occurred **once per day at ~01:00 UTC**, with one smaller transfer at ~02:00 UTC.\n- This pattern is consistent with scheduled backups or data syncs (e.g., nightly backup to cloud storage).\n- No other hosts show similar large, periodic transfers.\n\n#### 2. High-Volume HTTPS to `203.0.113.145:8443`\n- **Host `10.20.2.40`** made **161 connections** to `203.0.113.145:8443`.\n- One large transfer of **351 MB** at `2026-11-19T21:00:00Z`, plus many small (~400 B) connections.\n- This appears to be a scheduled or periodic service (e.g., health check, status update) rather than exfiltration.\n\n#### 3. Normal Outbound Traffic Patterns\n- **80% of outbound connections** are to ports `443`, `80`, and `123` (HTTPS, HTTP, NTP).\n- Destinations include internal IPs (`192.0.2.x` test range) and external IPs (`198.51.100.x`, `203.0.113.x`).\n- No unusual ports (e.g., `4444`, `5555`, `6666`) or non-standard protocols observed.\n\n#### 4. Authentication Logs (Linux Secure)\n- No successful logins to internal hosts from external IPs (`src` outside `10.0.0.0/8`).\n- Failed login attempts from external IPs (`198.51.100.x`, `192.0.2.x`) target common usernames (`root`, `admin`, `user`, `oracle`, `ftpuser`) \u2014 consistent with internet scanners.\n- No privilege escalation (`sudo`) events found.\n\n---\n\n### Timeline of Notable Outbound Events\n\n| Time (UTC) | Source IP | Dest IP | Dest Port | Bytes Out | Notes |\n|------------|-----------|---------|-----------|-----------|-------|\n| 2026-11-16T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.0 GB | Daily large transfer |\n| 2026-11-17T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.0 GB | Daily large transfer |\n| 2026-11-18T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.4 GB | Daily large transfer |\n| 2026-11-19T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.2 GB | Daily large transfer |\n| 2026-11-19T21:00:00Z | `10.20.2.40` | `203.0.113.145` | `8443` | 351 MB | Large one-off transfer |\n| 2026-11-20T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.3 GB | Daily large transfer |\n| 2026-11-21T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 2.9 GB | Daily large transfer |\n| 2026-11-22T01:00:00Z | `10.20.3.31` | `198.51.100.25` | `443` | 3.4 GB | Daily large transfer |\n\n---\n\n### Affected Assets and Accounts\n\n- **Host `10.20.3.31`**: High-volume outbound transfers (likely scheduled backup server).\n- **Host `10.20.2.40`**: Periodic high-volume HTTPS to `203.0.113.145:8443`.\n- **No compromised accounts**: All successful logins are from internal IPs (`10.0.0.0/8`).\n\n---\n\n### Indicators\n\n| Indicator | Type | Notes |\n|-----------|------|-------|\n| `10.20.3.31` \u2192 `198.51.100.25:443` | Outbound, periodic | Large, scheduled transfers (expected) |\n| `10.20.2.40` \u2192 `203.0.113.145:8443` | Outbound, frequent | Periodic small + one large transfer |\n| External IPs (`198.51.100.x`, `192.0.2.x`) | SSH brute force attempts | Expected lab noise |\n\n---\n\n### Evidence and SPL Queries\n\n#### Outbound traffic by source IP (sorted by bytes):\n```spl\nindex=cyberlab sourcetype=cyberlab:firewall direction=outbound \n| stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips values(dest_port) as dest_ports by src_ip \n| sort - total_bytes_out\n```\n- **Top result**: `10.20.3.31` \u2192 `198.51.100.25` with **22.3 GB**.\n\n#### Daily pattern for `10.20.3.31` \u2192 `198.51.100.25`:\n```spl\nindex=cyberlab sourcetype=cyberlab:firewall direction=outbound dest_ip=198.51.100.25 src_ip=10.20.3.31 \n| stats count sum(bytes_out) as total_bytes_out by _time \n| bin _time span=1h \n| sort - total_bytes_out\n```\n- Confirms **daily at ~01:00 UTC**, plus one small transfer at ~02:00 UTC.\n\n#### Outbound traffic by destination port:\n```spl\nindex=cyberlab sourcetype=cyberlab:firewall direction=outbound \n| stats count sum(bytes_out) as total_bytes_out values(dest_ip) as dest_ips by dest_port \n| sort - total_bytes_out\n```\n- `443`: 22.3 GB, `8443`: 351 MB, `80`: 2.9 MB, `123`: 1.3 MB.\n\n---\n\n### Limitations\n\n- **No endpoint/process data**: Cannot confirm what process initiated the large transfers (e.g., `rsync`, `curl`, `scp`).\n- **No DNS logs**: Cannot verify if `198.51.100.25` resolves to a known backup service.\n- **No proxy logs**: Cannot correlate web traffic with user activity.\n- **Time window**: Only 7 days of data; cannot assess long-term patterns.\n\n---\n\n### Recommended Defensive Actions\n\n1. **Verify scheduled backups**: Confirm with system administrators that `10.20.3.31` is authorized to transfer ~22 GB/day to `198.51.100.25`.\n2. **Review `10.20.2.40` activity**: Check what service is making 161 connections to `203.0.113.145:8443`.\n3. **Block external SSH attempts**: Continue blocking inbound SSH from `198.51.100.x` and `192.0.2.x` ranges (already blocked per firewall logs).\n4. **Enable MFA**: For all internal SSH access to bastion hosts (not yet implemented per logs).\n5. **Add detection**: Alert on outbound transfers >10 GB/day to a single external IP.\n\n---\n\n### Confidence: **High**\n\nThe outbound traffic patterns are consistent with scheduled lab operations. No evidence of malicious activity (e.g., beaconing, data exfiltration, lateral movement) was found."
+    }
+  ]
+}

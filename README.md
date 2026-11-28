@@ -78,10 +78,10 @@ To read a value: `grep WEBUI_ADMIN_PASSWORD .env`.
 
 The MCP connection is provisioned automatically through Open WebUI's documented `TOOL_SERVER_CONNECTIONS` environment variable (see `docker-compose.yml`):
 
-* Type **MCP (Streamable HTTP)**, URL `http://mcp-server:8001/mcp`, auth **Bearer** with `MCP_AUTH_TOKEN`, ID `splunk`.
+* Type **MCP (Streamable HTTP)**, URL `http://mcp-server:8001/mcp`, auth **Bearer** with `MCP_AUTH_TOKEN`, ID `splunk`, header `X-Cyberlab-Message-Id: {{MESSAGE_ID}}` (enables the per-answer tool budget).
 * `scripts/configure_openwebui.py` creates the **Cyberlab SOC Analyst** preset through `POST /api/v1/models/import`. The preset uses your Ollama model, the system prompt from `prompts/soc-analyst.md`, native function calling, `num_ctx` 65536 and the `server:mcp:splunk` tools attached by default. Open WebUI's built-in tools are disabled for this preset.
 
-If you need to add the connection by hand (for example after deleting it in the UI): **Admin Panel → Settings → Integrations → External Tool Servers → + Add Connection**. Set Type *MCP (Streamable HTTP)*, URL `http://mcp-server:8001/mcp`, Auth *Bearer*, Key = `MCP_AUTH_TOKEN`, ID `splunk`, then Save. After the first start, Open WebUI keeps settings in its database, and the saved values take precedence over the environment variable.
+If you need to add the connection by hand (for example after deleting it in the UI): **Admin Panel → Settings → Integrations → External Tool Servers → + Add Connection**. Set Type *MCP (Streamable HTTP)*, URL `http://mcp-server:8001/mcp`, Auth *Bearer*, Key = `MCP_AUTH_TOKEN`, ID `splunk`, Headers `{"X-Cyberlab-Message-Id": "{{MESSAGE_ID}}"}`, then Save. (`make start` also restores the header automatically.) After the first start, Open WebUI keeps settings in its database, and the saved values take precedence over the environment variable.
 
 The five tools are `list_indexes`, `list_sourcetypes`, `search_splunk`, `get_sample_events` and `get_field_summary`.
 
@@ -142,7 +142,7 @@ Details: [docs/architecture.md](docs/architecture.md#trust-boundaries-and-contro
 
 ## Known limitations
 
-* **Model reliability.** Local models sometimes write weak SPL, fixate on the first anomaly they find, or loop on a tool. The lab limits tool turns (15 per answer) and refuses repeated identical queries, but answer quality depends on the model. Measured results are in [docs/validation-results.md](docs/validation-results.md).
+* **Model reliability.** Local models sometimes write weak SPL, fixate on the first anomaly they find, or loop on a tool. The lab enforces a per-answer tool budget (wrap-up note at 12 calls, refusal after 18, hard cap 25) and refuses repeated identical queries, but answer quality depends on the model. Measured results are in [docs/validation-results.md](docs/validation-results.md).
 * **Splunk under emulation.** amd64 under Rosetta is slower than native, but fine at lab scale.
 * **Licence.** The Enterprise Trial lasts 60 days with 500 MB/day. Splunk Free disables authentication and RBAC, so the service-account restriction can no longer be enforced by Splunk. See [docs/environment-assessment.md](docs/environment-assessment.md#splunk-licence-limitations-relevant-to-this-lab).
 * **Data.** Synthetic data covers only auth, firewall and web logs. There is no endpoint, DNS or proxy telemetry.

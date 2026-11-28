@@ -14,7 +14,7 @@
 | "Failed to connect to MCP server 'splunk'" in chat | MCP container down or token mismatch | `make status`; `docker logs cyberlab-mcp`. The token in Open WebUI must equal `MCP_AUTH_TOKEN` (Admin → Settings → Integrations) |
 | Tool results say `splunk_unavailable` | Splunk stopped or restarting | `make status`; wait for `healthy` |
 | Tool results say `repeated_query` | The model repeated the same query 3 times in 2 minutes | Expected loop protection. Ask the model to continue with the results it already has |
-| Answers stop after many tool calls with a summary | 15-turn cap (`CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS`) | Ask a narrower follow-up question, or raise the value in `docker-compose.yml` |
+| An answer ends with "Tool-call iteration limit reached" and no text | 25-turn cap (`CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS`) | Ask a narrower follow-up question, or raise the value in `docker-compose.yml` |
 | Open WebUI shows no models | Ollama not running | Start the Ollama app; check `curl localhost:11434/api/version` |
 | `bootstrap: WARNING: Splunk Free licence active` | The trial expired | See the licence notes in `docs/environment-assessment.md`. RBAC isn't enforced in Free |
 | Port already in use | Another service holds 3000/8000/8001/8088/8089 | Stop that service, or change the host port on the left side of the `ports:` entries in `docker-compose.yml` (keep `127.0.0.1:`) |

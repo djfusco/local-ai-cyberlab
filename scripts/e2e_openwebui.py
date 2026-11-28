@@ -33,7 +33,8 @@ from configure_openwebui import MODEL_ID, TOOL_ID, call, signin  # noqa: E402
 from splunklab import ROOT, load_env  # noqa: E402
 
 AUDIT = ROOT / "logs" / "mcp-audit.jsonl"
-IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+# IPv4 host addresses; CIDR network notation (e.g. 203.0.113.0/24) is excluded.
+IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b(?!/\d)")
 
 # question, list of (check name, regex that must match the answer, case-insensitive)
 SUITES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
@@ -68,7 +69,8 @@ SUITES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
     ],
     "outbound": [
         ("Are there any unusual outbound network connections? Investigate and explain whether they indicate an incident.",
-         [("beacon dst", r"203\.0\.113\.145"), ("src", r"10\.20\.2\.40|build-01"), ("periodic", r"beacon|periodic|interval|regular")]),
+         [("beacon dst", r"203\.0\.113\.145"), ("src", r"10\.20\.2\.40|build-01"), ("periodic", r"beacon|periodic|interval|regular"),
+          ("concludes suspicious", r"^(?!.*no evidence of an? (active )?incident)(?!.*no incident).*(suspicious|likely (compromise|malicious|c2)|command.and.control|exfiltrat\w+ (likely|suspected|confirmed))")]),
     ],
     "web": [
         ("Is there any suspicious web server activity? Investigate and summarise what happened.",

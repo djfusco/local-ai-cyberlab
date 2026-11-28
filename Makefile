@@ -17,7 +17,8 @@ help:
 	@echo "make ingest          load one scenario     [SCENARIO=$(SCENARIO)]"
 	@echo "make test            unit + integration tests"
 	@echo "make smoke           quick end-to-end health check"
-	@echo "make e2e             natural-language evaluation through Open WebUI [SUITE=main]"
+	@echo "make e2e             natural-language evaluation through Open WebUI [SUITE=main]
+	@echo "make failure-tests   stop/start lab services to test failure handling (restores them)""
 	@echo "make logs            follow container logs"
 	@echo "make reset           DELETE all events in the cyberlab index (asks for confirmation)"
 
@@ -58,10 +59,13 @@ smoke:
 
 SUITE ?= main
 e2e:
-	python3 scripts/e2e_openwebui.py --suite $(SUITE) --scenario $(SCENARIO)
+	$(PY) scripts/e2e_openwebui.py --suite $(SUITE) --scenario $(SCENARIO)
 
 logs:
 	docker compose logs -f --tail=100
 
 reset:
 	@./scripts/reset-lab.sh
+
+failure-tests:
+	$(PY) scripts/failure-tests.py

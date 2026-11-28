@@ -1,0 +1,46 @@
+{
+  "splunk_unavailable": {
+    "mcp_direct": {
+      "ok": false,
+      "error": {
+        "code": "splunk_unavailable",
+        "message": "Cannot connect to Splunk: ConnectError"
+      },
+      "executed_query": "search index=cyberlab | stats count",
+      "executed": false
+    },
+    "readyz_status": "401",
+    "chat": {
+      "http_error": null,
+      "content": "The Splunk server is currently unavailable. I cannot retrieve the event count for the cyberlab index because the connection to Splunk failed.\n\nPlease check:\n- Splunk service status\n- Network connectivity to the Splunk server\n- Credentials or permissions (if applicable)\n\nOnce Splunk is reachable, I can list indexes and provide the event count.",
+      "error": null,
+      "tool_calls": [
+        "splunk_list_indexes"
+      ],
+      "tool_outputs": [
+        "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"splunk_unavailable\",\n    \"message\": \"Cannot connect to Splunk: ConnectError\"\n  }\n}"
+      ]
+    },
+    "restored": true
+  },
+  "mcp_unavailable": {
+    "chat": {
+      "http_error": null,
+      "content": "To determine how many events are in the `cyberlab` index, I will use the `search_splunk` tool with a simple count query over the entire time range available in that index.\n\nFirst, I need to confirm the time range covered by the `cyberlab` index. I'll start by listing available indexes and sourcetypes to understand the data landscape.<tool_call>\nlist_indexes\n<tool_call>\nlist_sourcetypes",
+      "error": null,
+      "tool_calls": [],
+      "tool_outputs": []
+    },
+    "restored": true
+  },
+  "ollama_unavailable": {
+    "chat": {
+      "http_error": "HTTPError: HTTP Error 400: Bad Request",
+      "content": "",
+      "error": null,
+      "tool_calls": [],
+      "tool_outputs": []
+    },
+    "restored": true
+  }
+}

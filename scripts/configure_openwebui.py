@@ -88,6 +88,16 @@ def main() -> int:
     mcp = [c for c in ts.get("TOOL_SERVER_CONNECTIONS", []) if c.get("type") == "mcp" and (c.get("info") or {}).get("id") == "splunk"]
     if not mcp:
         raise SystemExit("[openwebui] ERROR: Splunk MCP tool server not configured (TOOL_SERVER_CONNECTIONS). See docs/troubleshooting.md")
+    want = {"X-Cyberlab-Message-Id": "{{MESSAGE_ID}}"}
+    if (mcp[0].get("headers") or {}) != {**(mcp[0].get("headers") or {}), **want}:
+        # Open WebUI keeps tool-server config in its DB after first start, so update it
+        # through the documented admin API (POST /api/v1/configs/tool_servers).
+        conns = ts["TOOL_SERVER_CONNECTIONS"]
+        for conn in conns:
+            if conn is mcp[0] or ((conn.get("info") or {}).get("id") == "splunk" and conn.get("type") == "mcp"):
+                conn["headers"] = {**(conn.get("headers") or {}), **want}
+        call("POST", "/api/v1/configs/tool_servers", token, {"TOOL_SERVER_CONNECTIONS": conns})
+        print("[openwebui] added X-Cyberlab-Message-Id header (per-answer tool budget) to the MCP connection")
     print(f"[openwebui] MCP tool server present: {mcp[0]['url']} (auth={mcp[0].get('auth_type')}, enabled={mcp[0]['config'].get('enable')})")
     models = {m["id"] for m in call("GET", "/api/models", token)["data"]}
     base = env.get("DEFAULT_MODEL") or "qwen3-coder-next:q4_K_M"
