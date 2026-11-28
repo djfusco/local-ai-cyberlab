@@ -99,6 +99,10 @@ services:
       ANONYMIZED_TELEMETRY: "false"
       ENABLE_WEB_SEARCH: "False"
       ENABLE_TOOL_SERVERS: "True"
+      # Cap agentic tool-calling turns per answer (default 1024). At the cap the
+      # model must write its final answer without tools - protects against
+      # local models that loop on the same tool call.
+      CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS: "15"
       # MCP (Streamable HTTP) tool server, documented TOOL_SERVER_CONNECTIONS
       # ConfigVar. Applied on first start; afterwards the value saved in
       # Open WebUI's database wins (ENABLE_PERSISTENT_CONFIG default).
