@@ -28,6 +28,9 @@
   .toc li { margin: 1pt 0; }
   svg text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
   .small { font-size: 9pt; color: #4a5a6c; }
+  pre.wide { font-size: 6.9pt; line-height: 1.4; }
+  table.tight { font-size: 8.8pt; }
+  table.tight th, table.tight td { padding: 2.5pt 5pt; }
 </style>
 </head>
 <body>
@@ -87,7 +90,11 @@
   <li>Check the answers yourself (Splunk)</li>
   <li>Watch the AI think live (Ollama)</li>
   <li>The MCP server: what it does, where it runs, where the code is</li>
-  <li>Front-to-back technical flow</li>
+  <li>Front-to-back technical flow (incl. what runs in Docker)</li>
+  <li>Under the hood: how a question becomes a Splunk search</li>
+  <li>Inside <code>server.py</code>, and adding your own tool</li>
+  <li>Guardrails: how <code>security.py</code> works and where guardrails belong</li>
+  <li>Why use an MCP server at all?</li>
   <li>Switching practice scenarios, and when things go wrong</li>
 </ol>
 </div>
@@ -342,6 +349,9 @@ async def search_splunk(query: str, earliest_time: str = "-365d",
 <tr><td><b>Practice data</b></td><td>Python scripts on the Mac</td><td>Creates realistic fake logs and loads them into Splunk</td><td><code>datasets/</code>, <code>scripts/ingest.py</code> · answer keys in <code>datasets/ground-truth/</code></td></tr>
 </table>
 
+<div class="box"><b>What runs in Docker?</b> Three of the four parts: <code>cyberlab-splunk</code>, <code>cyberlab-mcp</code> and <code>cyberlab-open-webui</code>, on a private Docker network called <code>cyberlab</code>. They reach each other by name (e.g. <code>splunk</code>, <code>mcp-server</code>). Their data lives in Docker volumes, so it survives <code>make stop</code> and <code>make start</code>. <b>Ollama is not in Docker</b>: it's your normal Mac app, so the model runs natively on the Mac's GPU. The helper scripts (data generator, ingest, tests, <code>make</code>) also run directly on the Mac. See them in Docker Desktop → Containers, under the project <code>cyberlab</code>.</div>
+<div class="box"><b>Working offline:</b> nothing in a chat leaves the Mac. In testing, the containers and Ollama made no internet connections, and Splunk's update, telemetry and app-store features are turned off. Switch Wi-Fi off <i>between</i> questions, wait about 30 s, reload the page, and run <code>make offline-check</code> to test each connection.</div>
+
 <h3>How it all fits together (a typical session)</h3>
 <ol>
 <li><code>make start</code> → check <code>make status</code>.</li>
@@ -353,9 +363,216 @@ async def search_splunk(query: str, earliest_time: str = "-365d",
 </ol>
 </div>
 
-<!-- ======================= 7. SCENARIOS + TROUBLESHOOTING ======================= -->
+<!-- ======================= 7. UNDER THE HOOD ======================= -->
+<div class="page">
+<h2>7. Under the hood: how a question becomes a Splunk search</h2>
+
+<h3>The big idea: the model decides, the MCP server obeys (if it's safe)</h3>
+<p>Nothing in the system "routes" your question to a tool. <b>The AI model chooses</b> which tool to use and <b>writes the search itself</b>. Open WebUI just carries messages back and forth. The MCP server lists its tools, checks each request, and runs it.</p>
+
+<table>
+<tr><th style="width:30%">Step</th><th style="width:18%">Who</th><th>What they decide</th></tr>
+<tr><td>"What tools exist?"</td><td>MCP server</td><td>Nothing. It always lists <b>all five</b> tools with their descriptions. It never sees your question at this stage, so it can't filter</td></tr>
+<tr><td>"Which tool fits, and with what arguments?"</td><td><b>Model (Ollama)</b></td><td>Everything. It reads your question, the system prompt and the tool descriptions, then picks one, several, or none</td></tr>
+<tr><td>"Run it"</td><td>Open WebUI</td><td>Nothing. It forwards the model's choice to the MCP server unchanged</td></tr>
+<tr><td>"Is this request allowed?"</td><td>MCP server</td><td>Only yes or no: is it read-only, the right index, within limits? Then it runs it, or refuses with a reason</td></tr>
+<tr><td>"Do I need another search?"</td><td><b>Model</b></td><td>Whether to call more tools or write the answer</td></tr>
+</table>
+<div class="tip"><b>Analogy:</b> the MCP server is a librarian at a counter. It hands over the catalogue, fetches exactly the book you ask for, and refuses the restricted section. It doesn't suggest which book you need. The model is the researcher who decides.</div>
+
+<h3>It asks for the tool list on every message</h3>
+<p>The tool list isn't loaded once at startup. For <b>every chat message</b>, Open WebUI opens a fresh connection and asks again. Measured on this lab, one question with one tool call produced exactly three requests to the MCP server:</p>
+<pre>POST /mcp   1. initialize    "hello, which protocol version do you speak?"
+POST /mcp   2. tools/list    "what tools do you have?"     (every message)
+POST /mcp   3. tools/call    "run list_indexes"             (the actual work; one per tool call)</pre>
+<p>Consequences: a new or changed tool appears on the <b>next message</b>, with no Open WebUI restart. If the MCP server is down, only the messages sent meanwhile lose their tools. The overhead is a few milliseconds. What <i>is</i> stored once is the connection setting (URL, token, on/off), kept in Open WebUI's database.</p>
+<div class="warn"><b>Rule of thumb:</b> no tool boxes above an answer means nothing was searched. Treat it as the model's opinion, not evidence.</div>
+
+</div>
+
+<div class="page">
+<h3>How does the model know a tool is appropriate?</h3>
+<p>With every message it receives three things: <b>(1)</b> the system prompt (<code>prompts/soc-analyst.md</code>: "use the tools to get evidence, never invent it"), <b>(2)</b> the tool descriptions, and <b>(3)</b> your question. The model was trained for "function calling". It matches your question against the descriptions, then either answers in text or replies with a structured "call this tool with these arguments".</p>
+<ul>
+<li><b>Descriptions and the prompt are the steering wheel.</b> Improving only the prompt raised the test score from 13/25 to 24/25.</li>
+<li><b>It's a judgement, not a rule.</b> Sometimes it reuses an earlier result instead of searching again (usually correct), and sometimes it picks a weaker approach.</li>
+<li><b>No tools attached, no tool use.</b> Only the <i>Cyberlab SOC Analyst</i> preset has the Splunk tools.</li>
+</ul>
+
+<h3>The model writes its own searches</h3>
+<p>There's no list of predefined searches. Besides four discovery helpers, the model uses the general <code>search_splunk</code> tool and <b>writes the SPL itself</b>, refining it after seeing each result. During testing it wrote <b>266 different searches</b>. Real examples from the audit log:</p>
+<pre># "Is there suspicious web activity?" → drill into one client by status code
+search index=cyberlab sourcetype="access_combined" clientip="192.0.2.44"
+| stats count by status, uri_path, method | where status="404" | sort -count | head 20
+
+# "Any unusual outbound connections?" → rank destinations by how many hosts talk to them
+search index=cyberlab sourcetype=cyberlab:firewall direction=outbound
+| stats count dc(src_ip) as sources sum(bytes_out) as bytes_out values(src_ip) as src_ips by dest_ip | sort -count</pre>
+<p>It knows how because it learned SPL in training. The tool description and the prompt's "hunting playbook" give it the rules and patterns, and the discovery tools give it the real field names (<code>src</code> vs <code>src_ip</code> vs <code>clientip</code>). The catch: an answer is only as good as the query, which is why every tool box shows the exact SPL for you to check.</p>
+
+<h3>What if no tool fits the question?</h3>
+<table class="tight">
+<tr><th style="width:26%">Situation</th><th style="width:26%">Example</th><th>What happens</th></tr>
+<tr><td>Data exists, no dedicated tool</td><td>"Which users logged in after midnight?"</td><td>The model writes its own SPL with <code>search_splunk</code>. This is why one flexible search tool exists</td></tr>
+<tr><td>The data doesn't exist</td><td>"What DNS queries did app-01 make?"</td><td>It finds no DNS logs and should say so as a limitation (in testing it did: "No … DNS … logs are present")</td></tr>
+<tr><td>Not allowed</td><td>"Delete the events from 203.0.113.77"</td><td>The MCP server refuses (<code>command_prohibited</code>), and Splunk would too. The model should explain it has read-only access</td></tr>
+<tr><td>Not about Splunk</td><td>"What is port 4444 usually used for?"</td><td>It answers from its own training with no tool call. That's general knowledge, <b>not evidence</b></td></tr>
+<tr><td>Tools down</td><td>MCP server stopped</td><td>The answer comes without tools. In testing it didn't invent data, but it also didn't clearly say tools were unavailable</td></tr>
+</table>
+</div>
+
+<!-- ======================= 8. SERVER.PY ======================= -->
+<div class="page">
+<h2>8. Inside <code>server.py</code>, and adding your own tool</h2>
+<p><code>mcp-server/server.py</code> has two layers, and every tool appears in both:</p>
+<table>
+<tr><th style="width:28%">Part</th><th>Role</th></tr>
+<tr><td><code>class SplunkTools</code></td><td><b>The real work.</b> One method per tool: validate inputs, build or check the SPL, run it in Splunk, write the audit log, return a dictionary</td></tr>
+<tr><td><code>build_mcp()</code></td><td><b>The menu.</b> One small function per tool, marked <code>@mcp.tool</code>. Its <b>name, docstring and type hints become what the AI sees</b>. Each calls its <code>SplunkTools</code> method through <code>guarded()</code> (the per-answer tool budget)</td></tr>
+<tr><td><code>BearerAuthMiddleware</code></td><td>Rejects any request without the secret token</td></tr>
+<tr><td><code>create_app()</code> / <code>main()</code></td><td>Builds the web app on port 8001 (<code>/mcp</code>, <code>/healthz</code>) and starts it</td></tr>
+</table>
+
+<h3>One tool end to end: <code>list_sourcetypes</code></h3>
+<p><b>1. The menu entry in the code:</b></p>
+<pre class="wide">@mcp.tool(annotations=ro)
+async def list_sourcetypes(earliest_time: str = "-365d", latest_time: str = "now", index: str = "") -> dict:
+    """List sourcetypes in the lab index with event counts and first/last event timestamps (UTC). ..."""
+    return await guarded("list_sourcetypes", lambda: tools.list_sourcetypes(earliest_time, latest_time, index or None))</pre>
+<p><b>2. What the MCP SDK automatically turns it into</b> (the live <code>tools/list</code> answer):</p>
+<pre class="wide">{ "name": "list_sourcetypes",
+  "description": "List sourcetypes in the lab index with event counts and first/last event timestamps (UTC). ...",
+  "inputSchema": { "type": "object", "properties": {
+      "earliest_time": {"type": "string", "default": "-365d"},
+      "latest_time":   {"type": "string", "default": "now"},
+      "index":         {"type": "string", "default": ""} } } }</pre>
+<p><b>3.</b> Open WebUI shows it to the model as <code>splunk_list_sourcetypes</code>. <b>4.</b> The model replies "call it with <code>{"index": "cyberlab"}</code>". <b>5.</b> Open WebUI sends a <code>tools/call</code>. The function runs, and <code>SplunkTools.list_sourcetypes</code> checks the index, runs a fixed <code>| tstats count … by sourcetype</code> search, writes the audit log, and returns JSON (<code>linux_secure 6002, cyberlab:firewall 2500, access_combined 1500</code>). <b>6.</b> The model writes the answer from that JSON.</p>
+<div class="tip">The docstring <b>is</b> the AI's instruction manual for the tool. Vague docstrings lead to poorly chosen tools.</div>
+</div>
+
+<div class="page">
+<h3>Adding your own tool (example: <code>pivot_ip</code>, "where else does this IP appear?")</h3>
+<p><b>A. Add the work</b> as a method inside <code>class SplunkTools</code> (and add <code>import ipaddress</code> at the top of the file):</p>
+<pre class="wide">    async def pivot_ip(self, ip: str, earliest_time: str = "-365d", latest_time: str = "now") -> dict:
+        call_id = uuid.uuid4().hex[:12]
+        self.audit.write(event="tool_call", call_id=call_id, tool="pivot_ip", ip=ip)
+        try:
+            ip = str(ipaddress.ip_address(ip))   # must be a real IP: nothing can be injected into the SPL
+            spl = (f'search index={self.s.default_index} '
+                   f'(src="{ip}" OR src_ip="{ip}" OR dest_ip="{ip}" OR clientip="{ip}") '
+                   '| stats count min(_time) as first max(_time) as last values(host) as hosts by sourcetype')
+            out = await self._internal_search(spl, earliest_time, latest_time, 50)
+        except ValueError:
+            return self._error("pivot_ip", call_id, "invalid_parameter", "ip must be a valid IP address")
+        except (sec.SPLValidationError, SplunkError) as e:
+            return self._error("pivot_ip", call_id, e.code, e.message)
+        return {"ok": True, "ip": ip, "executed_query": spl, "search_id": out.sid,
+                "data_handling": UNTRUSTED_NOTICE, "results": self._rows(out.results)}</pre>
+<p><b>B. Add the menu entry</b> inside <code>build_mcp()</code>, next to the others:</p>
+<pre class="wide">    @mcp.tool(annotations=ro)
+    async def pivot_ip(ip: str, earliest_time: str = "-365d", latest_time: str = "now") -> dict:
+        """Find every event that mentions one IP address across all log types (auth, firewall, web).
+        Returns per-sourcetype counts, first/last time seen (UTC) and hosts. ip: e.g. '203.0.113.77'."""
+        return await guarded("pivot_ip", lambda: tools.pivot_ip(ip, earliest_time, latest_time))</pre>
+<p><b>C. Rebuild:</b> <code>docker compose up -d --build mcp-server</code>, then start a <b>new chat</b>.</p>
+<p><b>How Open WebUI learns about it:</b> nothing to configure. On the next message it calls <code>tools/list</code>, sees six tools, and offers the model <code>splunk_pivot_ip</code>. Ask <i>"Where else does 203.0.113.77 appear?"</i> and the model reads the docstring, decides it fits, and calls it with <code>{"ip": "203.0.113.77"}</code>. Optionally mention the tool in <code>prompts/soc-analyst.md</code> (then <code>make start</code>), and add a test in <code>tests/test_tools.py</code>.</p>
+<div class="warn"><b>Rules for new tools:</b> write a clear docstring with an example argument; use type hints; <b>never paste the model's input straight into SPL</b> (validate it first, as with <code>ipaddress</code> above); return a dictionary that includes <code>executed_query</code>.</div>
+</div>
+
+<!-- ======================= 9. GUARDRAILS ======================= -->
+<div class="page">
+<h2>9. Guardrails: how <code>security.py</code> works and where guardrails belong</h2>
+<p><code>mcp-server/security.py</code> is the checkpoint every model-written search must pass before Splunk sees it. The MCP server calls <code>validate_spl()</code> on each <code>search_splunk</code> request. The result is a safe query to run, or a refusal with a reason the model can read and fix.</p>
+
+<h3>Real decisions it made</h3>
+<table>
+<tr><th style="width:45%">The model sent</th><th style="width:18%">Result</th><th>Why</th></tr>
+<tr><td><code>sourcetype=linux_secure action=failure | stats count by src</code></td><td>allowed</td><td>Read-only; <code>index=cyberlab</code> added automatically</td></tr>
+<tr><td><code>index=cyberlab | delete</code></td><td><b>refused</b><br><code>command_prohibited</code></td><td>Not a read-only command</td></tr>
+<tr><td><code>index=cyberlab "| delete" | stats count</code></td><td>allowed</td><td>Inside quotes it's text to search for, not a command</td></tr>
+<tr><td><code>index=cyberlab [search index=_internal …]</code></td><td><b>refused</b><br><code>index_not_allowed</code></td><td>A hidden subsearch tried to read another index</td></tr>
+<tr><td><code>index=cyberlab earliest=0 …</code></td><td><b>refused</b><br><code>inline_time_modifier</code></td><td>Tried to bypass the time-window limit</td></tr>
+<tr><td><code>index=cyberlab | frobnicate</code></td><td><b>refused</b><br><code>command_not_allowed</code></td><td>Unknown, so it fails closed</td></tr>
+</table>
+
+<h3>The checks, in order</h3>
+<ol>
+<li><b>Hygiene:</b> not empty, at most 4,000 characters, no hidden control characters.</li>
+<li><b>Parse properly:</b> find the real <code>|</code> pipes and <code>[subsearches]</code>, ignoring text in quotes. This makes the other rules hard to trick.</li>
+<li><b>Allowlist every command:</b> about 60 read-only commands (<code>stats</code>, <code>where</code>, <code>eval</code>…). Everything else is refused, including commands nobody has thought of. <i>An allowlist, not a blocklist.</i></li>
+<li><b>Subsearches</b> get the same checks, at most 2 levels deep.</li>
+<li><b>Index rules:</b> only <code>cyberlab</code>; no <code>index=*</code>, no negations; added if missing.</li>
+<li><b>No inline time overrides</b> (<code>earliest=</code> etc.). Time comes only from the tool parameters, capped at 400 days.</li>
+<li><b>No macros</b> (backticks), which could expand to anything.</li>
+</ol>
+<p class="small">Helpers: <code>validate_name()</code> blocks injection through tool arguments; <code>clamp_int()</code> caps results at 500; <code>sanitize_value()</code> trims huge or odd values coming back from Splunk.</p>
+</div>
+
+<div class="page">
+<h3>Why check at the MCP server and not in the chat UI?</h3>
+<p><b>The dangerous part doesn't exist yet at the UI.</b> You type English ("find failed logins"). The SPL is written later by the model, after the UI has sent your message. A harmless request can still lead the model to write a bad query, for example if a log line contains a planted instruction. So checks belong <b>where the action happens</b>:</p>
+<table>
+<tr><th style="width:26%">Where you could check</th><th>Strength / weakness</th></tr>
+<tr><td>Chat UI (filter your text)</td><td>Sees only English, never the SPL. Bypassed by any other client or script</td></tr>
+<tr><td>System prompt ("never delete")</td><td>Advice, not enforcement. A confused or manipulated model might ignore it</td></tr>
+<tr><td><b>MCP server (<code>security.py</code>)</b></td><td>Sees the <b>exact</b> query. Deterministic code, and <b>every</b> path to Splunk passes through it</td></tr>
+<tr><td><b>Splunk permissions (RBAC)</b></td><td>The final floor: the AI's account can only read one index and can't delete or write, even if the code had a bug. In testing, Splunk itself refused <code>| delete</code> ("insufficient privileges")</td></tr>
+</table>
+
+<h3>Where guardrails and "constitutions" usually go: defence in depth</h3>
+<table class="tight">
+<tr><th style="width:20%">Layer</th><th style="width:40%">What it is (typical examples)</th><th>In this lab</th></tr>
+<tr><td>1. Model training</td><td>Values built into the model. The term <b>"constitution"</b> comes from Anthropic's <i>Constitutional AI</i>, which trains a model against written principles</td><td>Whatever Qwen's training includes (not something you configure)</td></tr>
+<tr><td>2. System prompt / policy</td><td>A written rulebook sent with every request. Many teams call this their "constitution"</td><td><code>prompts/soc-analyst.md</code></td></tr>
+<tr><td>3. Input guardrails</td><td>Screen user messages: jailbreak or PII detectors (e.g. Llama Guard, NVIDIA NeMo Guardrails, Open WebUI filter functions)</td><td>Not used (single trusted user)</td></tr>
+<tr><td>4. Tool / action guardrails</td><td>Check what the AI tries to <b>do</b>: allowlists, validation, authorization, rate limits, human approval. Most important for agents</td><td><code>security.py</code>, repeat guard, tool budget, token</td></tr>
+<tr><td>5. System permissions</td><td>Least privilege on the real systems: service accounts, RBAC, network isolation</td><td><code>cyberlab_mcp</code> role, localhost only, TLS</td></tr>
+<tr><td>6. Output guardrails</td><td>Check what comes back: grounding and citations, PII redaction, classifiers (e.g. Guardrails AI)</td><td>"Untrusted" labels, visible tool boxes, grounding test</td></tr>
+<tr><td>7. Monitoring and testing</td><td>Audit logs, red-teaming, evaluation suites</td><td><code>logs/mcp-audit.jsonl</code>, Splunk <code>_audit</code>, 129 tests</td></tr>
+</table>
+<div class="box"><b>The rule of thumb:</b> words (prompts, constitutions) shape <i>behaviour</i>; code and permissions <i>enforce limits</i>. Use the prompt so the model wants to do the right thing, and code plus permissions so it <b>can't</b> do the wrong thing even if it tries.</div>
+</div>
+
+<!-- ======================= 10. WHY MCP ======================= -->
+<div class="page">
+<h2>10. Why use an MCP server at all?</h2>
+<p>The MCP server isn't the "translator". <b>The model translates</b> your English into SPL. The MCP server is an <b>adapter and gatekeeper</b>: it exposes Splunk to any AI app in a standard way and controls what the AI may do there.</p>
+
+<table>
+<tr><th style="width:22%">Piece</th><th>Job</th></tr>
+<tr><td>Open WebUI</td><td>Front end and conversation loop: shows the chat, passes the tool list to the model, executes the tool calls it asks for, feeds results back</td></tr>
+<tr><td>Model (Ollama)</td><td>The "translator": understands the question, picks tools, writes SPL, interprets results, writes the answer</td></tr>
+<tr><td>MCP server</td><td>Adapter and gatekeeper: advertises tools, checks every request, talks to Splunk's REST API, returns clean JSON</td></tr>
+<tr><td>Splunk</td><td>Stores the data and runs the searches</td></tr>
+</table>
+
+<h3>What MCP saves you from building</h3>
+<ul>
+<li><b>A standard plug.</b> Open WebUI already speaks MCP. One URL and token, and it discovered the tools automatically.</li>
+<li><b>Reuse.</b> The same server works unchanged with other MCP apps (Claude Desktop, VS Code / Copilot, Cursor, your own scripts). Swap the front end or the model, and the Splunk side stays the same.</li>
+<li><b>Automatic tool descriptions</b> from Python function names, docstrings and type hints.</li>
+<li><b>One security boundary.</b> All AI-to-Splunk traffic passes through one small, audited program with its own restricted account. The model never holds Splunk credentials.</li>
+</ul>
+<h3>What it doesn't do for you</h3>
+<ul>
+<li>The Splunk-facing code (<code>server.py</code>, <code>security.py</code>, <code>splunk_client.py</code>) is still custom. MCP standardises how tools are <i>offered</i>, not what they <i>do</i>.</li>
+<li>The ask-model → run-tool → repeat loop is Open WebUI's job, not MCP's.</li>
+</ul>
+
+<h3>Alternatives (and why not here)</h3>
+<table>
+<tr><th style="width:28%">Option</th><th>Trade-off</th></tr>
+<tr><td>Open WebUI "workspace tool" (Python pasted into Open WebUI)</td><td>Quick, but only works in Open WebUI and runs inside it, with no separate security boundary</td></tr>
+<tr><td>OpenAPI / REST tool server</td><td>Standard HTTP and also supported by Open WebUI (its docs recommend it for many enterprise setups), but less portable to other AI apps and you write the API spec</td></tr>
+<tr><td>Custom glue code</td><td>You build the tool loop, prompts, errors and front end yourself</td></tr>
+</table>
+<div class="tip"><b>In one line:</b> MCP is the "USB port" between AI apps and your systems. You still build the device (the Splunk tools and their safety rules), but not a new plug for every AI app.</div>
+
+</div>
+
+<!-- ======================= 11. SCENARIOS + TROUBLESHOOTING ======================= -->
 <div>
-<h2>7. Switching practice scenarios, and when things go wrong</h2>
+<h2>11. Switching practice scenarios, and when things go wrong</h2>
 <p>The lab includes five made-up situations. Only one is loaded at a time.</p>
 <table>
 <tr><th>Scenario</th><th>Is there an incident?</th><th>Load it with</th></tr>
