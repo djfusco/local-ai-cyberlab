@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from splunklab import ROOT, load_env  # noqa: E402
+from splunklab import OPENROUTER_API, ROOT, ai_provider, load_env  # noqa: E402
 
 BASE = "http://localhost:3000"
 MODEL_ID = "cyberlab-soc-analyst"
@@ -54,6 +54,9 @@ def signin(env: dict) -> str:
 def model_definition(env: dict) -> dict:
     system = (ROOT / "prompts" / "soc-analyst.md").read_text()
     base = env.get("DEFAULT_MODEL") or "qwen3-coder-next:q4_K_M"
+    params = {"system": system, "function_calling": "native", "temperature": 0.2}
+    if ai_provider(env) == "ollama":
+        params["num_ctx"] = int(env.get("MODEL_NUM_CTX", "65536"))
     return {
         "id": MODEL_ID,
         "base_model_id": base,
@@ -69,21 +72,38 @@ def model_definition(env: dict) -> dict:
                 {"content": "Were any repeated authentication failures followed by a successful login?"},
             ],
         },
-        "params": {
-            "system": system,
-            "function_calling": "native",
-            "temperature": 0.2,
-            "num_ctx": int(env.get("MODEL_NUM_CTX", "65536")),
-        },
+        "params": params,
         "access_grants": [],
         "is_active": True,
     }
+
+
+def configure_provider(env: dict, token: str) -> None:
+    """Point Open WebUI at exactly one AI provider.
+
+    Open WebUI keeps connection settings in its database after first start, so
+    the compose environment alone cannot switch providers; this uses the admin
+    API (POST /ollama/config/update, /openai/config/update) on every start.
+    OpenRouter is limited to the one pinned DEFAULT_MODEL (never openrouter/auto).
+    """
+    provider = ai_provider(env)
+    use_openrouter = provider == "openrouter"
+    ollama = call("GET", "/ollama/config", token)
+    ollama["ENABLE_OLLAMA_API"] = not use_openrouter
+    call("POST", "/ollama/config/update", token, ollama)
+    openai = {"ENABLE_OPENAI_API": use_openrouter, "OPENAI_API_BASE_URLS": [], "OPENAI_API_KEYS": [], "OPENAI_API_CONFIGS": {}}
+    if use_openrouter:
+        openai.update({"OPENAI_API_BASE_URLS": [OPENROUTER_API], "OPENAI_API_KEYS": [env["OPENROUTER_API_KEY"]],
+                       "OPENAI_API_CONFIGS": {"0": {"enable": True, "model_ids": [env["DEFAULT_MODEL"]]}}})
+    call("POST", "/openai/config/update", token, openai)
+    print(f"[openwebui] AI provider: {provider} (model {env.get('DEFAULT_MODEL')})")
 
 
 def main() -> int:
     env = load_env()
     token = signin(env)
     print("[openwebui] signed in as admin")
+    configure_provider(env, token)
     ts = call("GET", "/api/v1/configs/tool_servers", token)
     mcp = [c for c in ts.get("TOOL_SERVER_CONNECTIONS", []) if c.get("type") == "mcp" and (c.get("info") or {}).get("id") == "splunk"]
     if not mcp:
@@ -102,7 +122,9 @@ def main() -> int:
     models = {m["id"] for m in call("GET", "/api/models", token)["data"]}
     base = env.get("DEFAULT_MODEL") or "qwen3-coder-next:q4_K_M"
     if base not in models:
-        raise SystemExit(f"[openwebui] ERROR: base model {base} not visible from Open WebUI - is Ollama running?")
+        hint = ("check OPENROUTER_API_KEY and that DEFAULT_MODEL is an OpenRouter model id"
+                if ai_provider(env) == "openrouter" else "is Ollama running and the model pulled (ollama list)?")
+        raise SystemExit(f"[openwebui] ERROR: base model {base} not visible from Open WebUI - {hint}")
     call("POST", "/api/v1/models/import", token, {"models": [model_definition(env)]})
     # Listing models refreshes Open WebUI's in-memory model cache so the new
     # preset is immediately usable by /api/chat/completions.
