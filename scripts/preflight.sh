@@ -7,6 +7,7 @@ ok()   { printf "  \033[32mOK\033[0m    %s\n" "$*"; }
 warn() { printf "  \033[33mWARN\033[0m  %s\n" "$*"; WARN=1; }
 bad()  { printf "  \033[31mFAIL\033[0m  %s\n" "$*"; FAIL=1; }
 MODEL=$(grep -E '^DEFAULT_MODEL=' .env 2>/dev/null | cut -d= -f2-); MODEL=${MODEL:-qwen3-coder-next:q4_K_M}
+PROVIDER=$(grep -E '^AI_PROVIDER=' .env 2>/dev/null | cut -d= -f2- | tr '[:upper:]' '[:lower:]'); PROVIDER=${PROVIDER:-ollama}
 
 echo "== Host"
 [[ "$(uname -s)" == Darwin ]] && ok "macOS $(sw_vers -productVersion)" || warn "not macOS ($(uname -s)) - untested"
@@ -39,6 +40,21 @@ for p in 3000 8000 8001 8088 8089; do
   else bad "port $p in use by '$owner'"; fi
 done
 
+if [[ "$PROVIDER" == openrouter ]]; then
+echo "== OpenRouter (AI_PROVIDER=openrouter)"
+KEY=$(grep -E '^OPENROUTER_API_KEY=' .env 2>/dev/null | cut -d= -f2-)
+if [[ -z "$KEY" ]]; then bad "OPENROUTER_API_KEY is empty in .env (create a key at https://openrouter.ai/keys)"
+else
+  # Checking the key and the model list spends no tokens. The key is sent only to openrouter.ai.
+  code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $KEY" https://openrouter.ai/api/v1/key)
+  [[ "$code" == 200 ]] && ok "OpenRouter key accepted" || bad "OpenRouter rejected the key (HTTP $code) - check OPENROUTER_API_KEY"
+fi
+[[ "$MODEL" == openrouter/auto ]] && bad "DEFAULT_MODEL=openrouter/auto - pin a model, e.g. anthropic/claude-haiku-5.5"
+params=$(curl -s -m 20 https://openrouter.ai/api/v1/models | jq -r --arg m "$MODEL" '.data[] | select(.id==$m) | .supported_parameters | join(",")')
+if [[ -z "$params" ]]; then bad "model $MODEL is not an OpenRouter model id"
+elif [[ ",$params," == *",tools,"* ]]; then ok "model $MODEL supports tool calling"
+else bad "model $MODEL does not support tool calling"; fi
+elif [[ "$PROVIDER" == ollama ]]; then
 echo "== Ollama"
 if v=$(curl -s -m 5 http://127.0.0.1:11434/api/version | jq -r .version 2>/dev/null) && [[ -n "$v" && "$v" != null ]]; then
   ok "Ollama $v on 127.0.0.1:11434"
@@ -47,6 +63,7 @@ if v=$(curl -s -m 5 http://127.0.0.1:11434/api/version | jq -r .version 2>/dev/n
   elif [[ ",$caps," == *",tools,"* ]]; then ok "model $MODEL supports native tool calling ($caps)"
   else bad "model $MODEL lacks the 'tools' capability ($caps)"; fi
 else bad "Ollama not reachable on 127.0.0.1:11434 (start the Ollama app)"; fi
+else bad "AI_PROVIDER=$PROVIDER in .env - use ollama or openrouter"; fi
 
 echo
 [[ $FAIL -eq 0 ]] && { [[ $WARN -eq 1 ]] && echo "Preflight passed (with warnings)." || echo "Preflight passed."; } || { echo "Preflight FAILED."; exit 1; }

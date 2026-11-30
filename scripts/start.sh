@@ -3,7 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -f .env ]] || { echo "Run 'make setup' first."; exit 1; }
-curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null || echo "WARNING: Ollama is not reachable on 127.0.0.1:11434 - start the Ollama app (the lab never starts/stops it)."
+PROVIDER=$(grep -E '^AI_PROVIDER=' .env 2>/dev/null | cut -d= -f2- | tr '[:upper:]' '[:lower:]'); PROVIDER=${PROVIDER:-ollama}
+if [[ "$PROVIDER" == ollama ]]; then
+  curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null || echo "WARNING: Ollama is not reachable on 127.0.0.1:11434 - start the Ollama app (the lab never starts/stops it)."
+else
+  echo "AI provider: $PROVIDER (cloud - the log data you investigate is sent to the provider)"
+fi
 mkdir -p logs
 docker compose up -d splunk
 printf "Waiting for Splunk (first start can take several minutes under emulation) "

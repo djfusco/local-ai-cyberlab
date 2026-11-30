@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from splunklab import ROOT, Splunk, load_env, ssl_ctx  # noqa: E402
+from splunklab import ROOT, Splunk, ai_provider, load_env, ssl_ctx  # noqa: E402
 
 ENV = load_env()
 LOG = ROOT / "logs" / f"offline-check-{datetime.now():%Y%m%d-%H%M%S}.log"
@@ -57,6 +57,9 @@ def in_container(container: str, code: str, timeout: float = 30) -> str:
 
 
 def main() -> int:
+    if ai_provider(ENV) != "ollama":
+        print("offline-check only applies to AI_PROVIDER=ollama: a cloud provider needs the internet.")
+        return 2
     model = ENV.get("DEFAULT_MODEL", "qwen3-coder-next:q4_K_M")
     out(f"offline-check {datetime.now().isoformat(timespec='seconds')}")
     p = subprocess.run(["route", "-n", "get", "default"], capture_output=True, text=True)

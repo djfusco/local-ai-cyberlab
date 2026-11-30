@@ -2,14 +2,17 @@
 """Fast end-to-end health check of every component.  make smoke  [--with-llm]
 
 Checks (each prints PASS/FAIL):
-  1. Ollama reachable on the host and the configured model has 'tools' capability
+  1. AI provider: Ollama reachable on the host and the configured model has
+     'tools' capability (AI_PROVIDER=ollama), or the OpenRouter key is valid and
+     the pinned model supports tools (AI_PROVIDER=openrouter; no tokens spent)
   2. Splunk REST API over verified TLS; MCP service account authenticates
   3. HEC healthy over verified TLS
   4. MCP server: rejects missing token, lists 5 tools, runs a real search,
      rejects a prohibited command
   5. Open WebUI healthy, sees Ollama models, has the Splunk MCP tool server
      and the Cyberlab SOC Analyst preset
-  6. Open WebUI container can reach Ollama via host.docker.internal
+  6. Open WebUI container can reach its AI provider (host Ollama via
+     host.docker.internal, or openrouter.ai)
   7. (--with-llm) one natural-language question through Open WebUI that must
      produce a real MCP tool call
 """
@@ -26,7 +29,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from splunklab import Splunk, load_env, ssl_ctx  # noqa: E402
+from splunklab import OPENROUTER_API, Splunk, ai_provider, load_env, public_ssl_ctx, ssl_ctx  # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
 
@@ -51,13 +54,25 @@ def main() -> int:
     env = load_env()
     model = env.get("DEFAULT_MODEL", "qwen3-coder-next:q4_K_M")
     with_llm = "--with-llm" in sys.argv
+    provider = ai_provider(env)
+
+    def openrouter():
+        ctx = public_ssl_ctx()
+        key = get_json(f"{OPENROUTER_API}/key", headers={"Authorization": f"Bearer {env['OPENROUTER_API_KEY']}"}, ctx=ctx)["data"]
+        found = [m for m in get_json(f"{OPENROUTER_API}/models", ctx=ctx)["data"] if m["id"] == model]
+        assert found, f"{model} is not an OpenRouter model id"
+        assert "tools" in (found[0].get("supported_parameters") or []), f"{model} lacks tool calling"
+        return f"key valid (limit_remaining={key.get('limit_remaining')}), {model} supports tools"
 
     def ollama():
         v = get_json("http://127.0.0.1:11434/api/version")["version"]
         show = get_json("http://127.0.0.1:11434/api/show", data=json.dumps({"model": model}).encode(), method="POST", timeout=30)
         assert "tools" in show.get("capabilities", []), f"{model} lacks tools capability"
         return f"Ollama {v}, {model} capabilities={show['capabilities']}"
-    check("ollama", ollama)
+    if provider == "openrouter":
+        check("openrouter", openrouter)
+    else:
+        check("ollama", ollama)
 
     def splunk():
         m = Splunk(env["SPLUNK_MCP_USER"], env["SPLUNK_MCP_PASSWORD"])
@@ -105,7 +120,16 @@ def main() -> int:
                              capture_output=True, text=True, timeout=30)
         assert out.returncode == 0, out.stderr[-300:]
         return out.stdout.strip()
-    check("docker->host ollama", docker_to_ollama)
+    def docker_to_openrouter():
+        out = subprocess.run(["docker", "exec", "cyberlab-open-webui", "python3", "-c",
+                              f"import urllib.request;print(urllib.request.urlopen('{OPENROUTER_API}/models',timeout=15).status)"],
+                             capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0, out.stderr[-300:]
+        return f"openrouter.ai reachable from the container (HTTP {out.stdout.strip()})"
+    if provider == "openrouter":
+        check("docker->openrouter", docker_to_openrouter)
+    else:
+        check("docker->host ollama", docker_to_ollama)
 
     if with_llm:
         def llm():

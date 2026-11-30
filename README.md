@@ -130,6 +130,22 @@ You can expand each tool call in the chat to see the exact SPL and the raw resul
 3. Either set `DEFAULT_MODEL=<model>` in `.env` and run `make start` (the preset is rebuilt on that base), or create another preset in **Workspace → Models** with the same system prompt and the *Splunk (cyberlab)* tool enabled.
 4. Compare models with `.venv/bin/python scripts/e2e_openwebui.py --suite main --model <preset-id>`.
 
+## Using OpenRouter (cloud AI) instead of Ollama
+
+For a Mac that cannot run a large local model (under about 64 GB of memory), the SOC analyst can use a cloud model through [OpenRouter](https://openrouter.ai) with **your own** API key. Splunk, the MCP server and every guardrail stay the same and stay on your Mac; only the chat model moves to the cloud.
+
+1. Create a key at <https://openrouter.ai/keys> (set a credit limit on it).
+2. In `.env` set:
+   ```
+   AI_PROVIDER=openrouter
+   OPENROUTER_API_KEY=<your key>
+   DEFAULT_MODEL=anthropic/claude-haiku-5.5
+   ```
+   Pin a model that supports tool calling; never use `openrouter/auto`.
+3. `make preflight` checks the key and the model without spending tokens, then `make start` and `make smoke` (6/6).
+
+Trade-offs: the log events the model reads during an investigation are sent to OpenRouter and the model's provider; each question costs money; and `make offline-check` does not apply. To switch back, set `AI_PROVIDER=ollama` and your Ollama model in `DEFAULT_MODEL`, then `make start`.
+
 ## Security boundaries (summary)
 
 * Local-only network exposure; bearer-authenticated MCP; DNS-rebinding protection.

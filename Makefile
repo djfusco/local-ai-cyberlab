@@ -6,10 +6,11 @@ START ?= 2026-11-16
 DAYS ?= 7
 PY := .venv/bin/python
 
-.PHONY: help preflight setup start stop status generate-data ingest ingest-all test test-unit test-integration e2e failure-tests offline-check smoke logs reset clean-all
+.PHONY: help env preflight setup start stop status generate-data ingest ingest-all test test-unit test-integration e2e failure-tests offline-check smoke logs reset clean-all
 
 help:
-	@echo "make preflight       check host, Docker, Rosetta, ports, Ollama and model (read-only)"
+	@echo "make env             create .env (accept Splunk terms, random secrets); then pick your AI provider in it"
+	@echo "make preflight       check host, Docker, Rosetta, ports and AI provider (read-only)"
 	@echo "make setup           one-time setup: .env, certs, venv, images, start, generate data"
 	@echo "make start | stop    start/stop the lab containers (data persists; Ollama untouched)"
 	@echo "make status          container health, URLs and what is indexed"
@@ -22,6 +23,9 @@ help:
 	@echo "make offline-check   hop-by-hop connectivity check (run with Wi-Fi off)"
 	@echo "make logs            follow container logs"
 	@echo "make reset           DELETE all events in the cyberlab index (asks for confirmation)"
+
+env:
+	@./scripts/new-env.sh
 
 preflight:
 	@./scripts/preflight.sh

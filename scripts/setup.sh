@@ -4,13 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/preflight.sh
 
-if [[ ! -f .env ]]; then
-  echo
-  echo "Splunk Enterprise requires accepting the Splunk General Terms and licence:"
-  echo "  https://www.splunk.com/en_us/legal/splunk-general-terms.html"
-  read -r -p "Have you read and do you accept them? [y/N] " a
-  if [[ "$a" =~ ^[Yy]$ ]]; then ACCEPT_SPLUNK_TERMS=1 ./scripts/init-env.sh; else ./scripts/init-env.sh; echo "Set the acceptance values in .env, then re-run make setup."; exit 1; fi
-fi
+if [[ ! -f .env ]]; then echo; ./scripts/new-env.sh; fi
 grep -q '^SPLUNK_START_ARGS=--accept-license' .env || { echo "SPLUNK_START_ARGS not set in .env (licence not accepted)"; exit 1; }
 
 ./scripts/gen-certs.sh
