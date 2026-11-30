@@ -62,3 +62,10 @@ def test_num_ctx_only_for_ollama():
     assert "num_ctx" in cow.model_definition({"DEFAULT_MODEL": "qwen3-coder-next:q4_K_M"})["params"]
     cloud = cow.model_definition({"AI_PROVIDER": "openrouter", "OPENROUTER_API_KEY": "k", "DEFAULT_MODEL": "anthropic/claude-haiku-5.5"})
     assert "num_ctx" not in cloud["params"]
+
+
+def test_public_ssl_ctx_verifies():
+    import ssl
+    from splunklab import public_ssl_ctx
+    ctx = public_ssl_ctx()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname

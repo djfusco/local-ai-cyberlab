@@ -29,7 +29,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from splunklab import OPENROUTER_API, Splunk, ai_provider, load_env, ssl_ctx  # noqa: E402
+from splunklab import OPENROUTER_API, Splunk, ai_provider, load_env, public_ssl_ctx, ssl_ctx  # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
 
@@ -57,8 +57,9 @@ def main() -> int:
     provider = ai_provider(env)
 
     def openrouter():
-        key = get_json(f"{OPENROUTER_API}/key", headers={"Authorization": f"Bearer {env['OPENROUTER_API_KEY']}"})["data"]
-        found = [m for m in get_json(f"{OPENROUTER_API}/models")["data"] if m["id"] == model]
+        ctx = public_ssl_ctx()
+        key = get_json(f"{OPENROUTER_API}/key", headers={"Authorization": f"Bearer {env['OPENROUTER_API_KEY']}"}, ctx=ctx)["data"]
+        found = [m for m in get_json(f"{OPENROUTER_API}/models", ctx=ctx)["data"] if m["id"] == model]
         assert found, f"{model} is not an OpenRouter model id"
         assert "tools" in (found[0].get("supported_parameters") or []), f"{model} lacks tool calling"
         return f"key valid (limit_remaining={key.get('limit_remaining')}), {model} supports tools"

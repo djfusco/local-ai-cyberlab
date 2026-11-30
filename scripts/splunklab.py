@@ -39,6 +39,20 @@ OPENROUTER_API = "https://openrouter.ai/api/v1"
 PROVIDERS = ("ollama", "openrouter")
 
 
+def public_ssl_ctx() -> ssl.SSLContext:
+    """TLS context for public HTTPS (openrouter.ai), always verified.
+
+    python.org builds of Python on macOS ship without root certificates, so
+    the default context fails with CERTIFICATE_VERIFY_FAILED. certifi's CA
+    bundle (installed with httpx) is used when present.
+    """
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def ai_provider(env: dict[str, str]) -> str:
     """The AI provider from .env (AI_PROVIDER); a .env without it means ollama."""
     p = (env.get("AI_PROVIDER") or "ollama").strip().lower()
